@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SMP - ระบบติดตามสถานะเครื่องจักร</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --od:#0a1628;--om:#0d2847;--os:#0e3d6e;--ol:#1a6fa8;
+  --of:#4db8e8;--osp:#7ee8fa;--teal:#00b4d8;--mint:#90e0ef;
+  --wh:#fff;--tl:#caf0f8;
+  --sr:#00d4aa;--sn:#4fc3f7;--ss:#78909c;--sm:#ffb300;--sb:#f44336;--sc:#ab47bc;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Sarabun',sans-serif;background:var(--od);color:var(--wh);min-height:100vh;overflow-x:hidden}
+.ocean-bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;background:linear-gradient(180deg,#0a1628 0%,#0d2847 40%,#0e3d6e 100%);overflow:hidden}
+.wave-layer{position:absolute;bottom:0;width:200%;opacity:0.07}
+.wave1{animation:wave 12s linear infinite}
+.wave2{animation:wave 18s linear infinite reverse;opacity:0.04}
+@keyframes wave{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.bubble{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(78,200,232,0.25),rgba(78,200,232,0.03));animation:floatup linear infinite}
+@keyframes floatup{0%{transform:translateY(100vh) scale(0);opacity:0}10%{opacity:1}90%{opacity:0.3}100%{transform:translateY(-100px) scale(1);opacity:0}}
+.live-dot{display:inline-block;width:7px;height:7px;background:var(--sr);border-radius:50%;margin-right:5px;animation:pulse 2s infinite;box-shadow:0 0 6px var(--sr)}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.3)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 1s linear infinite;display:inline-block}
+.nav-tabs{position:relative;z-index:20;display:flex;background:rgba(10,22,40,0.95);border-bottom:1px solid rgba(77,184,232,0.15);overflow-x:auto;scrollbar-width:none}
+.nav-tabs::-webkit-scrollbar{display:none}
+.nav-tab{font-family:'Kanit',sans-serif;font-size:12px;font-weight:500;padding:12px 18px;border:none;background:none;color:rgba(202,240,248,0.5);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:all 0.2s;flex-shrink:0}
+.nav-tab:hover{color:var(--of)}
+.nav-tab.active{color:var(--wh);border-bottom-color:var(--teal)}
+.page{display:none;position:relative;z-index:10}
+.page.active{display:block}
+.hero{position:relative;width:100%;height:220px;overflow:hidden}
+.hero-img{position:absolute;inset:0;width:100%;height:100%;background-size:cover;background-position:center 40%;filter:brightness(0.55) saturate(0.8);z-index:1}
+.hero-bg{position:absolute;inset:0;background:linear-gradient(135deg,#0d2847 0%,#0e3d6e 60%,#1a6fa8 100%);z-index:0}
+.hero-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,22,40,0.1) 0%,rgba(10,22,40,0.95) 100%);z-index:2}
+.hero-content{position:absolute;bottom:0;left:0;right:0;padding:16px 16px 14px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;z-index:3}
+.hero-eyebrow{font-family:'Kanit',sans-serif;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--osp);margin-bottom:3px}
+.hero-title{font-family:'Kanit',sans-serif;font-size:clamp(20px,4vw,28px);font-weight:700;line-height:1.1;color:var(--wh)}
+.hero-title span{color:var(--osp)}
+.hero-subtitle{font-size:11px;color:var(--mint);margin-top:3px;font-weight:300}
+.hero-badge{background:rgba(13,40,71,0.85);border:1px solid rgba(77,184,232,0.3);border-radius:10px;padding:8px 12px;text-align:right;backdrop-filter:blur(10px);flex-shrink:0}
+.sync-bar{position:relative;z-index:10;background:rgba(13,40,71,0.7);border-bottom:1px solid rgba(77,184,232,0.1);padding:7px 16px;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(10px)}
+.sync-info{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--of);font-family:'Kanit',sans-serif}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#78909c;flex-shrink:0;transition:background 0.3s}
+.sync-dot.ok{background:var(--sr)}.sync-dot.error{background:var(--sb)}.sync-dot.syncing{background:var(--sm);animation:pulse 1s infinite}
+.refresh-btn{font-family:'Kanit',sans-serif;font-size:11px;padding:4px 11px;border-radius:20px;border:1px solid rgba(77,184,232,0.25);background:rgba(77,184,232,0.08);color:var(--of);cursor:pointer;transition:all 0.2s}
+.refresh-btn:hover{background:rgba(77,184,232,0.18);border-color:var(--of)}
+.refresh-btn:disabled{opacity:0.4;cursor:not-allowed}
+.main{position:relative;z-index:10;padding:0 14px 80px;max-width:1200px;margin:0 auto}
+.section-label{font-family:'Kanit',sans-serif;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--of);margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.section-label::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(77,184,232,0.3),transparent)}
+.chart-section{padding:18px 0 14px}
+.chart-panel{background:rgba(13,40,71,0.6);border:1px solid rgba(77,184,232,0.15);border-radius:16px;padding:18px;backdrop-filter:blur(14px);display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.donut-wrap{position:relative;width:160px;height:160px;flex-shrink:0}
+.donut-wrap canvas{width:160px!important;height:160px!important}
+.donut-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.donut-num{font-family:'Kanit',sans-serif;font-size:28px;font-weight:700;color:var(--wh);line-height:1}
+.donut-lbl{font-size:9px;color:var(--of);margin-top:2px;letter-spacing:1px}
+.legend-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 20px;flex:1;min-width:200px}
+.legend-item{display:flex;align-items:center;gap:7px}
+.legend-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;box-shadow:0 0 5px currentColor}
+.legend-name{font-size:10px;color:var(--tl);font-family:'Kanit',sans-serif}
+.legend-count{font-size:16px;font-family:'Kanit',sans-serif;font-weight:700;color:var(--wh);line-height:1.1}
+.legend-pct{font-size:9px;color:var(--of)}
+.location-nav{display:flex;gap:5px;margin:18px 0 12px;flex-wrap:wrap}
+.loc-tab{font-family:'Kanit',sans-serif;font-size:11px;font-weight:500;padding:5px 12px;border-radius:50px;border:1px solid rgba(77,184,232,0.2);background:rgba(13,40,71,0.4);color:var(--of);cursor:pointer;transition:all 0.2s}
+.loc-tab:hover{border-color:var(--of);background:rgba(77,184,232,0.1)}
+.loc-tab.active{background:linear-gradient(135deg,var(--ol),var(--teal));border-color:transparent;color:var(--wh);box-shadow:0 3px 14px rgba(0,180,216,0.3)}
+.filter-bar{display:flex;gap:5px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.filter-lbl{font-size:10px;color:var(--of);font-family:'Kanit',sans-serif}
+.filter-btn{font-family:'Kanit',sans-serif;font-size:10px;padding:4px 10px;border-radius:20px;border:1px solid rgba(77,184,232,0.15);background:rgba(13,40,71,0.4);color:var(--tl);cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:3px}
+.f-dot{width:5px;height:5px;border-radius:50%}
+.location-section{margin-bottom:28px}
+.location-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid rgba(77,184,232,0.15);flex-wrap:wrap}
+.location-icon{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,rgba(77,184,232,0.2),rgba(0,180,216,0.1));border:1px solid rgba(77,184,232,0.3);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.location-name{font-family:'Kanit',sans-serif;font-size:15px;font-weight:600;color:var(--wh)}
+.location-count{font-size:10px;color:var(--of);margin-top:1px}
+.location-stats{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
+.mini-stat{display:flex;align-items:center;gap:3px;font-size:9px;font-family:'Kanit',sans-serif;padding:2px 7px;border-radius:20px;background:rgba(13,40,71,0.6);border:1px solid rgba(77,184,232,0.1)}
+.mini-dot{width:4px;height:4px;border-radius:50%}
+.machines-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:9px}
+.machine-card{background:rgba(13,40,71,0.55);border:1px solid rgba(77,184,232,0.12);border-radius:13px;padding:13px 14px;backdrop-filter:blur(10px);transition:all 0.3s;position:relative;overflow:hidden;animation:fadeUp 0.5s ease both}
+.machine-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:13px 13px 0 0;background:var(--card-accent,rgba(77,184,232,0.3))}
+.machine-card:hover{transform:translateY(-2px);border-color:rgba(77,184,232,0.3);box-shadow:0 8px 25px rgba(0,0,0,0.3)}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.machine-id{font-family:'Kanit',sans-serif;font-size:8px;letter-spacing:2px;color:var(--of);text-transform:uppercase}
+.machine-name{font-family:'Kanit',sans-serif;font-size:13px;font-weight:600;color:var(--wh);margin-top:2px;line-height:1.3}
+.status-badge{display:flex;align-items:center;gap:4px;padding:4px 9px;border-radius:20px;font-family:'Kanit',sans-serif;font-size:10px;font-weight:500;white-space:nowrap;flex-shrink:0;border:1px solid;cursor:pointer;transition:all 0.2s}
+.status-badge:hover{filter:brightness(1.15)}
+.status-dot-badge{width:5px;height:5px;border-radius:50%;background:currentColor}
+.st-running{color:var(--sr);border-color:rgba(0,212,170,0.3);background:rgba(0,212,170,0.1);--card-accent:var(--sr)}
+.st-normal{color:var(--sn);border-color:rgba(79,195,247,0.3);background:rgba(79,195,247,0.1);--card-accent:var(--sn)}
+.st-stopped{color:var(--ss);border-color:rgba(120,144,156,0.3);background:rgba(120,144,156,0.1);--card-accent:var(--ss)}
+.st-maint{color:var(--sm);border-color:rgba(255,179,0,0.3);background:rgba(255,179,0,0.1);--card-accent:var(--sm)}
+.st-broken{color:var(--sb);border-color:rgba(244,67,54,0.3);background:rgba(244,67,54,0.1);--card-accent:var(--sb)}
+.st-contractor{color:var(--sc);border-color:rgba(171,71,188,0.3);background:rgba(171,71,188,0.1);--card-accent:var(--sc)}
+.meta-tag{font-size:10px;color:var(--tl);background:rgba(255,255,255,0.06);padding:2px 7px;border-radius:5px}
+.card-footer{margin-top:10px;display:flex;justify-content:space-between;align-items:center;padding-top:9px;border-top:1px solid rgba(77,184,232,0.08)}
+.updated-text{font-size:9px;color:rgba(202,240,248,0.4);font-family:'Kanit',sans-serif}
+.change-btn{font-family:'Kanit',sans-serif;font-size:10px;padding:3px 10px;border-radius:7px;background:rgba(77,184,232,0.1);border:1px solid rgba(77,184,232,0.2);color:var(--of);cursor:pointer;transition:all 0.2s}
+.change-btn:hover{background:rgba(77,184,232,0.2);border-color:var(--of)}
+.modal-overlay{display:none;position:fixed;inset:0;z-index:1000;background:rgba(5,12,25,0.85);backdrop-filter:blur(6px);align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:linear-gradient(145deg,#0d2847,#0a1e3d);border:1px solid rgba(77,184,232,0.25);border-radius:20px;padding:28px;width:380px;max-width:95vw;box-shadow:0 30px 70px rgba(0,0,0,0.6);position:relative;animation:fadeUp 0.3s ease}
+.modal-close{position:absolute;top:13px;right:16px;background:none;border:none;color:var(--of);font-size:20px;cursor:pointer;width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:rgba(77,184,232,0.1)}
+.modal-title{font-family:'Kanit',sans-serif;font-size:16px;font-weight:600;color:var(--wh);margin-bottom:3px}
+.modal-mid{font-size:11px;color:var(--of);font-family:'Kanit',sans-serif;margin-bottom:18px}
+.pin-label{font-size:12px;color:var(--tl);margin-bottom:6px;font-family:'Kanit',sans-serif}
+.pin-input{width:100%;background:rgba(10,22,40,0.8);border:1px solid rgba(77,184,232,0.25);border-radius:10px;padding:10px 14px;color:var(--wh);font-family:'Kanit',sans-serif;font-size:15px;letter-spacing:5px;text-align:center;outline:none;transition:border-color 0.2s}
+.pin-input:focus{border-color:var(--of)}
+.pin-error{font-size:11px;color:var(--sb);margin-top:5px;text-align:center;display:none}
+.pin-error.show{display:block}
+.status-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.status-opt{display:flex;align-items:center;gap:7px;padding:10px 12px;border-radius:10px;border:1px solid;cursor:pointer;font-family:'Kanit',sans-serif;font-size:12px;font-weight:500;transition:all 0.2s;background:transparent}
+.status-opt:hover{filter:brightness(1.2);transform:scale(1.02)}
+.status-opt.selected{filter:brightness(1.2);box-shadow:0 3px 14px rgba(0,0,0,0.3)}
+.opt-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.modal-footer{margin-top:18px;display:flex;gap:8px;justify-content:flex-end}
+.btn-cancel{font-family:'Kanit',sans-serif;padding:8px 18px;border-radius:8px;border:1px solid rgba(77,184,232,0.2);background:transparent;color:var(--of);cursor:pointer;font-size:12px}
+.btn-save{font-family:'Kanit',sans-serif;padding:8px 22px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--ol),var(--teal));color:var(--wh);cursor:pointer;font-size:12px;font-weight:600;box-shadow:0 3px 12px rgba(0,180,216,0.3)}
+.btn-save:hover{transform:translateY(-1px)}
+.btn-save:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);z-index:2000;background:linear-gradient(135deg,#0d2847,#0a3060);border:1px solid rgba(77,184,232,0.3);border-radius:12px;padding:10px 18px;display:flex;align-items:center;gap:9px;box-shadow:0 16px 50px rgba(0,0,0,0.4);opacity:0;transition:all 0.4s cubic-bezier(0.34,1.56,0.64,1);pointer-events:none;font-family:'Kanit',sans-serif;font-size:12px;color:var(--wh);max-width:90vw;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.loading-overlay{position:fixed;inset:0;z-index:500;background:rgba(10,22,40,0.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.loading-overlay.hidden{display:none}
+.loading-spinner{width:36px;height:36px;border:3px solid rgba(77,184,232,0.2);border-top-color:var(--of);border-radius:50%;animation:spin 0.8s linear infinite}
+.loading-text{font-family:'Kanit',sans-serif;font-size:13px;color:var(--of)}
+.feature-page{padding:18px 14px 80px;max-width:1200px;margin:0 auto}
+.page-header{margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid rgba(77,184,232,0.15)}
+.page-title{font-family:'Kanit',sans-serif;font-size:20px;font-weight:700;color:var(--wh);margin-bottom:3px}
+.page-subtitle{font-size:12px;color:var(--of)}
+.add-btn{font-family:'Kanit',sans-serif;font-size:11px;padding:6px 16px;border-radius:20px;border:1px solid rgba(77,184,232,0.3);background:rgba(0,180,216,0.15);color:var(--of);cursor:pointer;transition:all 0.2s;display:inline-flex;align-items:center;gap:5px}
+.add-btn:hover{background:rgba(0,180,216,0.25);border-color:var(--of)}
+.plan-table{width:100%;border-collapse:collapse;font-size:11px}
+.plan-table th{font-family:'Kanit',sans-serif;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--of);padding:8px 12px;text-align:left;border-bottom:1px solid rgba(77,184,232,0.15);background:rgba(13,40,71,0.4)}
+.plan-table td{padding:10px 12px;border-bottom:1px solid rgba(77,184,232,0.08);color:var(--wh);vertical-align:middle}
+.plan-table tr:hover td{background:rgba(77,184,232,0.04)}
+.priority-badge{display:inline-flex;padding:2px 8px;border-radius:10px;font-size:10px;font-family:'Kanit',sans-serif;font-weight:500}
+.pri-high{background:rgba(244,67,54,0.15);color:#f44336;border:1px solid rgba(244,67,54,0.3)}
+.pri-med{background:rgba(255,179,0,0.15);color:#ffb300;border:1px solid rgba(255,179,0,0.3)}
+.pri-low{background:rgba(0,212,170,0.15);color:#00d4aa;border:1px solid rgba(0,212,170,0.3)}
+.add-form{background:rgba(13,40,71,0.6);border:1px solid rgba(77,184,232,0.15);border-radius:14px;padding:16px;margin-bottom:16px;display:none}
+.add-form.open{display:block}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+.form-field label{display:block;font-size:10px;color:var(--of);font-family:'Kanit',sans-serif;letter-spacing:1px;margin-bottom:4px}
+.form-field input,.form-field select,.form-field textarea{width:100%;background:rgba(10,22,40,0.7);border:1px solid rgba(77,184,232,0.2);border-radius:8px;padding:8px 10px;color:var(--wh);font-family:'Sarabun',sans-serif;font-size:12px;outline:none;transition:border-color 0.2s}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{border-color:var(--of)}
+.form-field select option{background:#0d2847}
+.form-field textarea{resize:vertical;min-height:60px}
+.form-actions{display:flex;gap:8px;justify-content:flex-end}
+.form-save{font-family:'Kanit',sans-serif;padding:7px 18px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--ol),var(--teal));color:var(--wh);cursor:pointer;font-size:12px;font-weight:600}
+.form-cancel{font-family:'Kanit',sans-serif;padding:7px 14px;border-radius:8px;border:1px solid rgba(77,184,232,0.2);background:transparent;color:var(--of);cursor:pointer;font-size:12px}
+.delete-btn{background:none;border:none;color:rgba(244,67,54,0.5);cursor:pointer;font-size:14px;padding:2px 6px;border-radius:5px;transition:color 0.2s}
+.delete-btn:hover{color:#f44336;background:rgba(244,67,54,0.1)}
+.ext-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.ext-card{background:rgba(13,40,71,0.55);border:1px solid rgba(77,184,232,0.12);border-radius:13px;padding:14px;position:relative;overflow:hidden;transition:all 0.3s}
+.ext-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:13px 13px 0 0}
+.ext-card.ok::before{background:#00d4aa}.ext-card.warn::before{background:#ffb300}.ext-card.overdue::before{background:#f44336}
+.ext-card:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(0,0,0,0.3)}
+.ext-id{font-family:'Kanit',sans-serif;font-size:8px;letter-spacing:2px;color:var(--of);text-transform:uppercase}
+.ext-name{font-family:'Kanit',sans-serif;font-size:13px;font-weight:600;color:var(--wh);margin-top:2px}
+.ext-loc{font-size:10px;color:var(--of);margin-top:2px}
+.ext-row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:9px;border-top:1px solid rgba(77,184,232,0.08)}
+.ext-status-badge{padding:3px 9px;border-radius:10px;font-size:10px;font-family:'Kanit',sans-serif;font-weight:500}
+.ext-status-badge.ok{background:rgba(0,212,170,0.15);color:#00d4aa;border:1px solid rgba(0,212,170,0.3)}
+.ext-status-badge.warn{background:rgba(255,179,0,0.15);color:#ffb300;border:1px solid rgba(255,179,0,0.3)}
+.ext-status-badge.overdue{background:rgba(244,67,54,0.15);color:#f44336;border:1px solid rgba(244,67,54,0.3)}
+.ext-date{font-size:10px;color:rgba(202,240,248,0.5);font-family:'Kanit',sans-serif}
+.sor-tabs{display:flex;gap:5px;margin-bottom:16px;flex-wrap:wrap}
+.sor-tab{font-family:'Kanit',sans-serif;font-size:11px;padding:5px 12px;border-radius:50px;border:1px solid rgba(77,184,232,0.2);background:rgba(13,40,71,0.4);color:var(--of);cursor:pointer;transition:all 0.2s}
+.sor-tab.active{background:linear-gradient(135deg,var(--ol),var(--teal));border-color:transparent;color:var(--wh)}
+.score-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:18px}
+.score-card{background:rgba(13,40,71,0.6);border:1px solid rgba(77,184,232,0.15);border-radius:12px;padding:14px}
+.score-name{font-family:'Kanit',sans-serif;font-size:13px;font-weight:600;color:var(--wh);margin-bottom:10px}
+.score-bar-wrap{background:rgba(255,255,255,0.08);border-radius:10px;height:8px;overflow:hidden;margin-bottom:5px}
+.score-bar{height:100%;border-radius:10px;transition:width 0.6s ease}
+.score-num{font-family:'Kanit',sans-serif;font-size:11px;color:var(--of);text-align:right}
+.sor-checklist{background:rgba(13,40,71,0.55);border:1px solid rgba(77,184,232,0.12);border-radius:14px;overflow:hidden}
+.check-header{padding:12px 16px;background:rgba(10,22,40,0.5);border-bottom:1px solid rgba(77,184,232,0.1);font-family:'Kanit',sans-serif;font-size:12px;color:var(--wh)}
+.check-item{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid rgba(77,184,232,0.06);transition:background 0.2s;cursor:pointer}
+.check-item:last-child{border-bottom:none}
+.check-item:hover{background:rgba(77,184,232,0.04)}
+.check-box{width:18px;height:18px;border-radius:5px;border:1.5px solid rgba(77,184,232,0.35);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.2s;font-size:12px}
+.check-box.checked{background:var(--sr);border-color:var(--sr)}
+.check-text{font-size:12px;color:var(--tl);flex:1}
+.check-text.done{text-decoration:line-through;color:rgba(202,240,248,0.4)}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(77,184,232,0.2);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="ocean-bg" id="oceanBg">
+  <svg class="wave-layer wave1" viewBox="0 0 1440 200" preserveAspectRatio="none"><path fill="rgba(77,184,232,1)" d="M0,64L48,80C96,96,192,128,288,128C384,128,480,96,576,85.3C672,75,768,85,864,96C960,107,1056,117,1152,112C1248,107,1344,85,1392,74.7L1440,64L1440,200L0,200Z"/></svg>
+  <svg class="wave-layer wave2" viewBox="0 0 1440 200" preserveAspectRatio="none"><path fill="rgba(0,180,216,1)" d="M0,96L60,90.7C120,85,240,75,360,80C480,85,600,107,720,112C840,117,960,107,1080,96C1200,85,1320,75,1380,69.3L1440,64L1440,200L0,200Z"/></svg>
+</div>
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">กำลังโหลดข้อมูล...</div>
+</div>
+<header class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-img" style="background-image:url(hero.jpg)"></div>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <div>
+      <div class="hero-eyebrow">เทศบาลเมืองแสนสุข • ชลบุรี</div>
+      <div class="hero-title">โรงปรับปรุง<span>คุณภาพน้ำ</span></div>
+      <div class="hero-subtitle">ระบบติดตามสถานะเครื่องจักร — เทศบาลเมืองแสนสุข</div>
+    </div>
+    <div class="hero-badge">
+      <div style="font-size:10px;color:var(--of);font-family:'Kanit',sans-serif"><span class="live-dot"></span>LIVE SYNC</div>
+      <div style="font-family:'Kanit',sans-serif;font-size:14px;font-weight:600;color:var(--wh);margin-top:2px" id="currentDate"></div>
+      <div style="font-size:10px;color:var(--of);margin-top:1px" id="currentTime"></div>
+    </div>
+  </div>
+</header>
+<nav class="nav-tabs">
+  <button class="nav-tab active" onclick="showPage('machine',this)">⚙️ เครื่องจักร</button>
+  <button class="nav-tab" onclick="showPage('water',this)">🧪 คุณภาพน้ำ</button>
+  <button class="nav-tab" onclick="showPage('tide',this)">🌊 น้ำขึ้น-น้ำลง</button>
+  <button class="nav-tab" onclick="showPage('plan',this)">📋 แผนงาน</button>
+  <button class="nav-tab" onclick="showPage('fire',this)">🧯 ถังดับเพลิง</button>
+  <button class="nav-tab" onclick="showPage('sor',this)">✨ 6ส.</button>
+  <button class="nav-tab" onclick="showPage('history',this)">🕐 ประวัติสถานะ</button>
+</nav>
+<div class="sync-bar">
+  <div class="sync-info"><div class="sync-dot" id="syncDot"></div><span id="syncText" style="color:var(--tl)">กำลังเชื่อมต่อ...</span></div>
+  <button class="refresh-btn" id="refreshBtn" onclick="loadFromCloud()"><span id="refreshIcon">⟳</span> รีเฟรช</button>
+</div>
+
+<!-- MACHINE PAGE -->
+<div class="page active" id="page-machine">
+  <div class="main">
+
+    <!-- BIG SUMMARY CARDS -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px;flex-wrap:wrap;gap:6px">
+      <div style="font-family:'Kanit',sans-serif;font-size:13px;color:var(--of)">
+        รวม <span id="totalMachinesBadge" style="color:var(--wh);font-weight:700;font-size:18px">0</span> เครื่อง
+      </div>
+      <div style="display:flex;gap:6px">
+        <button onclick="expandAll()" style="font-family:'Kanit',sans-serif;font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid rgba(77,184,232,0.25);background:rgba(77,184,232,0.08);color:var(--of);cursor:pointer">▼ ขยายทั้งหมด</button>
+        <button onclick="collapseAll()" style="font-family:'Kanit',sans-serif;font-size:11px;padding:5px 12px;border-radius:20px;border:1px solid rgba(77,184,232,0.25);background:rgba(77,184,232,0.08);color:var(--of);cursor:pointer">▶ พับทั้งหมด</button>
+      </div>
+    </div>
+    <div id="summaryCards" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 0 12px"></div>
+
+    <!-- DONUT + LEGEND -->
+    <div style="background:rgba(13,40,71,0.55);border:1px solid rgba(77,184,232,0.15);border-radius:14px;padding:14px;margin-bottom:12px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <div class="donut-wrap" style="width:130px;height:130px;flex-shrink:0">
+        <canvas id="donutChart" style="width:130px!important;height:130px!important"></canvas>
+        <div class="donut-center"><div class="donut-num" id="totalCount" style="font-size:24px">0</div><div class="donut-lbl">เครื่อง</div></div>
+      </div>
+      <div class="legend-grid" id="legendGrid" style="flex:1;min-width:160px;grid-template-columns:1fr 1fr;gap:7px 14px"></div>
+    </div>
+
+    <!-- STATIONS COLLAPSIBLE -->
+    <div id="stationAccordion"></div>
+
+  </div>
+</div>
+
+<!-- PLAN PAGE -->
+<div class="page" id="page-plan">
+  <div class="feature-page">
+    <div class="page-header"><div class="page-title">📋 แผนงาน</div><div class="page-subtitle">ติดตามและจัดการแผนงานบำรุงรักษา</div></div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;justify-content:space-between;align-items:center">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="add-btn" onclick="togglePlanForm()">＋ เพิ่มแผนงาน</button>
+        <select id="planFilterStatus" onchange="renderPlanTable()" style="font-family:'Kanit',sans-serif;font-size:11px;padding:5px 10px;border-radius:20px;border:1px solid rgba(77,184,232,0.25);background:rgba(13,40,71,0.6);color:var(--of);cursor:pointer;outline:none">
+          <option value="all">ทุกสถานะ</option><option value="รอดำเนินการ">รอดำเนินการ</option><option value="กำลังดำเนินการ">กำลังดำเนินการ</option><option value="เสร็จสิ้น">เสร็จสิ้น</option>
+        </select>
+      </div>
+      <div style="font-size:11px;color:var(--of);font-family:'Kanit',sans-serif" id="planCount"></div>
+    </div>
+    <div class="add-form" id="planAddForm">
+      <div class="form-grid">
+        <div class="form-field"><label>ชื่องาน</label><input type="text" id="pName" placeholder="เช่น ตรวจสอบปั๊ม..."></div>
+        <div class="form-field"><label>สถานที่</label><select id="pLoc"><option>สถานีแสนสุขเหนือ</option><option>สถานีลิ้นจี่(บางแสนสาย2)</option><option>สถานีแหลมแท่น</option><option>สถานีสุขุมวิท</option><option>สถานีหาดวอนนภา</option><option>สถานีแสนสุขใต้</option></select></div>
+        <div class="form-field"><label>วันที่กำหนด</label><input type="date" id="pDate"></div>
+        <div class="form-field"><label>ผู้รับผิดชอบ</label><input type="text" id="pOwner" placeholder="ชื่อ-นามสกุล" style="display:none"></div>
+        <div class="form-field"><label>ความสำคัญ</label><select id="pPriority" style="display:none"><option value="กลาง" selected>กลาง</option></select></div>
+        <div class="form-field"><label>สถานะ</label><select id="pStatus"><option value="รอดำเนินการ">รอดำเนินการ</option><option value="กำลังดำเนินการ">กำลังดำเนินการ</option><option value="เสร็จสิ้น">เสร็จสิ้น</option></select></div>
+      </div>
+      <div class="form-field" style="margin-bottom:10px"><label>รายละเอียด</label><textarea id="pDesc" placeholder="รายละเอียดงาน..."></textarea></div>
+      <div class="form-actions"><button class="form-cancel" onclick="togglePlanForm()">ยกเลิก</button><button class="form-save" onclick="addPlan()">บันทึก</button></div>
+    </div>
+    <div id="planTableWrap"></div>
+  </div>
+</div>
+
+<!-- FIRE PAGE -->
+<div class="page" id="page-fire">
+  <div class="feature-page">
+    <div class="page-header"><div class="page-title">🧯 ตรวจถังดับเพลิง</div><div class="page-subtitle">ติดตามสถานะและวันตรวจสอบถังดับเพลิงทุกจุด</div></div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;justify-content:space-between;align-items:center">
+      <button class="add-btn" onclick="toggleFireForm()">＋ เพิ่มถังดับเพลิง</button>
+      <div style="display:flex;gap:12px;font-size:11px;font-family:'Kanit',sans-serif">
+        <span style="color:var(--sr)">● <span id="fireOkCount">0</span> ปกติ</span>
+        <span style="color:var(--sm)">● <span id="fireWarnCount">0</span> ใกล้ถึงกำหนด</span>
+        <span style="color:var(--sb)">● <span id="fireOverCount">0</span> เกินกำหนด</span>
+      </div>
+    </div>
+    <div class="add-form" id="fireAddForm">
+      <div class="form-grid">
+        <div class="form-field"><label>รหัสถัง</label><input type="text" id="fId" placeholder="เช่น FE-001"></div>
+        <div class="form-field"><label>ชื่อ/ประเภท</label><input type="text" id="fName" placeholder="เช่น ถังผงเคมีแห้ง 15 กก."></div>
+        <div class="form-field"><label>สถานที่ตั้ง</label><select id="fLoc"><option>สถานีแสนสุขเหนือ</option><option>สถานีลิ้นจี่(บางแสนสาย2)</option><option>สถานีแหลมแท่น</option><option>สถานีสุขุมวิท</option><option>สถานีหาดวอนนภา</option><option>สถานีแสนสุขใต้</option><option>อาคารควบคุม</option></select></div>
+        <div class="form-field"><label>วันตรวจล่าสุด</label><input type="date" id="fLastCheck"></div>
+        <div class="form-field"><label>กำหนดตรวจครั้งถัดไป</label><input type="date" id="fNextCheck"></div>
+      </div>
+      <div class="form-actions"><button class="form-cancel" onclick="toggleFireForm()">ยกเลิก</button><button class="form-save" onclick="addFire()">บันทึก</button></div>
+    </div>
+    <div class="ext-grid" id="fireGrid"></div>
+  </div>
+</div>
+
+<!-- 6ส PAGE -->
+<div class="page" id="page-sor">
+  <div class="feature-page">
+    <div class="page-header"><div class="page-title">✨ 6ส.</div><div class="page-subtitle">ระบบตรวจประเมิน 6ส. แยกตามสถานที่</div></div>
+    <div class="sor-tabs" id="sorTabs"></div>
+    <div class="score-grid" id="sorScoreGrid"></div>
+    <div class="sor-checklist" id="sorChecklist"></div>
+  </div>
+</div>
+
+<!-- WATER QUALITY PAGE -->
+<div class="page" id="page-water">
+  <div class="feature-page">
+    <div class="page-header">
+      <div class="page-title">🧪 ผลการตรวจวิเคราะห์คุณภาพน้ำ</div>
+      <div class="page-subtitle">ผลการวิเคราะห์คุณภาพน้ำ โรงปรับปรุงคุณภาพน้ำแสนสุขเหนือและแสนสุขใต้ · ประจำเดือน เมษายน 2569</div>
+    </div>
+
+    <!-- Round selector tabs -->
+    <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap">
+      <button class="loc-tab active" id="wq-tab-1" onclick="showWQRound(1,this)">ครั้งที่ 1 — 3 เม.ย. 2569</button>
+      <button class="loc-tab" id="wq-tab-2" onclick="showWQRound(2,this)">ครั้งที่ 2 — 23 เม.ย. 2569</button>
+    </div>
+
+    <!-- Summary status badges -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:20px" id="wq-summary"></div>
+
+    <!-- North plant table -->
+    <div style="font-size:10px;color:var(--of);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;font-family:'Kanit',sans-serif;display:flex;align-items:center;gap:7px">
+      🌊 โรงปรับปรุงคุณภาพน้ำแสนสุขเหนือ
+      <span style="flex:1;height:1px;background:linear-gradient(90deg,rgba(77,184,232,0.3),transparent)"></span>
+    </div>
+    <div style="overflow-x:auto;border-radius:14px;border:1px solid rgba(77,184,232,0.15);margin-bottom:20px">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;background:rgba(13,40,71,0.5)" id="wq-north-table"></table>
+    </div>
+
+    <!-- South plant table -->
+    <div style="font-size:10px;color:var(--of);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;font-family:'Kanit',sans-serif;display:flex;align-items:center;gap:7px">
+      🐚 โรงปรับปรุงคุณภาพน้ำแสนสุขใต้
+      <span style="flex:1;height:1px;background:linear-gradient(90deg,rgba(77,184,232,0.3),transparent)"></span>
+    </div>
+    <div style="overflow-x:auto;border-radius:14px;border:1px solid rgba(77,184,232,0.15);margin-bottom:20px">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;background:rgba(13,40,71,0.5)" id="wq-south-table"></table>
+    </div>
+
+    <div style="font-size:10px;color:rgba(77,184,232,0.5);font-family:'Kanit',sans-serif;line-height:1.6">
+      📌 Standard Limit: ประกาศกระทรวงทรัพยากรธรรมชาติและสิ่งแวดล้อม เรื่อง กำหนดมาตรฐานควบคุมการระบายน้ำทิ้งจากระบบบำบัดน้ำเสียรวมของชุมชน<br>
+      📌 ค่าอุณหภูมิและค่าออกซิเจนละลายน้ำควรวัดที่หน้างาน
+    </div>
+  </div>
+</div>
+
+<!-- TIDE PAGE -->
+<div class="page" id="page-tide">
+  <div class="feature-page">
+    <div class="page-header">
+      <div class="page-title">🌊 น้ำขึ้น-น้ำลง & สภาพอากาศ บางแสน</div>
+      <div class="page-subtitle">อ้างอิงสถานีเกาะสีชัง · Harmonic Tide + Open-Meteo Weather · อัปเดตทุก 60 วิ</div>
+    </div>
+
+    <!-- ===== WEATHER SECTION ===== -->
+    <div style="font-size:10px;color:var(--of);letter-spacing:3px;text-transform:uppercase;margin-bottom:12px;font-family:'Kanit',sans-serif;display:flex;align-items:center;gap:7px">
+      ☁️ พยากรณ์อากาศบางแสน
+      <span style="flex:1;height:1px;background:linear-gradient(90deg,rgba(77,184,232,0.3),transparent)"></span>
+      <span id="w-updated" style="letter-spacing:0;text-transform:none;font-size:9px;opacity:0.6"></span>
+    </div>
+
+    <!-- weather main cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px">
+      <div class="score-card" style="grid-column:span 2;display:flex;align-items:center;gap:16px;min-width:0">
+        <div id="w-icon" style="font-size:52px;line-height:1;flex-shrink:0">⏳</div>
+        <div>
+          <div style="font-size:11px;color:var(--of);font-family:'Kanit',sans-serif;margin-bottom:2px">อุณหภูมิปัจจุบัน</div>
+          <div style="font-size:32px;font-weight:700;font-family:'Kanit',sans-serif;color:var(--wh);line-height:1" id="w-temp">--<span style="font-size:14px;font-weight:400"> °C</span></div>
+          <div style="font-size:12px;color:var(--tl);margin-top:3px;font-family:'Kanit',sans-serif" id="w-desc">กำลังโหลด...</div>
+        </div>
+      </div>
+      <div class="score-card">
+        <div style="font-size:10px;color:var(--of);margin-bottom:4px;font-family:'Kanit',sans-serif">💧 ความชื้น</div>
+        <div style="font-size:20px;font-weight:700;font-family:'Kanit',sans-serif;color:var(--wh)" id="w-humidity">-- <span style="font-size:11px;font-weight:400">%</span></div>
+      </div>
+      <div class="score-card">
+        <div style="font-size:10px;color:var(--of);margin-bottom:4px;font-family:'Kanit',sans-serif">💨 ลม</div>
+        <div style="font-size:20px;font-weight:700;font-family:'Kanit',sans-serif;color:var(--wh)" id="w-wind">-- <span style="font-size:11px;font-weight:400">km/h</span></div>
+        <div style="font-size:10px;color:var(--of);margin-top:2px" id="w-winddir">--</div>
+      </div>
+      <div class="score-card">
+        <div style="font-size:10px;color:var(--of);margin-bottom:4px;font-family:'Kanit',sans-serif">🌧️ ปริมาณฝน</div>
+        <div style="font-size:20px;font-weight:700;font-family:'Kanit',sans-serif;color:var(--wh)" id="w-rain">-- <span style="font-size:11px;font-weight:400">mm</span></div>
+        <div style="font-size:10px;color:var(--of);margin-top:2px">ชั่วโมงนี้</div>
+      </div>
+      <div class="score-card">
+        <div style="font-size:10px;color:var(--of);margin-bottom:4px;font-family:'Kanit',sans-serif">👁️ ทัศนวิสัย</div>
+        <div style="font-size:20px;font-weight:700;font-family:'Kanit',sans-serif;color:var(--wh)" id="w-vis">-- <span style="font-size:11px;font-weight:400">km</span></div>
+      </div>
+    </div>
+
+    <!-- 24h forecast -->
+    <div style="background:rgba(13,40,71,0.6);border:1px solid rgba(77,184,232,0.15);border-radius:16px;padding:14px;margin-bottom:16px">
+      <div style="font-size:10px;color:var(--of);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;font-family:'Kanit',sans-serif">พยากรณ์รายชั่วโมง (24 ชม.)</div>
+      <div id="w-hourly" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin">
+        <div style="color:var(--of);font-size:11px;padding:8px">กำลังโหลด...</div>
+      </div>
+    </div>
+
+    <!-- divider -->
+    <div style="font-size:10px;color:var(--of);letter-spacing:3px;text-transform:uppercase;margin-bottom:12px;font-family:'Kanit',sans-serif;display:flex;align-items:center;gap:7px">
+      🌊 น้ำขึ้น-น้ำลง เกาะสีชัง
+      <span style="flex:1;height:1px;background:linear-gradient(90deg,rgba(77,184,232,0.3),transparent)"></span>
+    </div>
+
+    <!-- tide cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px">
+      <div class="score-card">
+        <div style="font-size:10px;color:var(--of);margin-bottom:4px;font-family:'Kanit',sans-serif">ระดับน้ำปัจจุบัน</div>
+        <div style="font-size:22px;font-weight:700;font-family:'Kanit',sans-serif;color:var(--wh);line-height:1.1" id="t-curH">-- <span style="font-size:12px;font-weight:400">ม.</span></div>
+        <div style="margin-top:5px" id="t-curStatus"></div>
+      </div>
+      <div class="score-card">
+        <div style="font-size:10px;color:var(--of);margin-bottom:4px;font-family:'Kanit',sans-serif">น้ำขึ้นสูงสุดถัดไป</div>
+        <div style="font-size:22px;font-weight:700;font-family:'Kanit',sans-serif;color:var(--wh);line-height:1.1" id="t-hiVal">-- <span style="font-size:12px;font-weight:400">ม.</span></div>
+        <div style="font-size:11px;color:var(--of);margin-top:3px" id="t-hiTime">--</div>
+      </div>
+      <div class="score-card">
+        <div style="font-size:10px;color:var(--of);margin-bottom:4px;font-family:'Kanit',sans-serif">น้ำลงต่ำสุดถัดไป</div>
+        <div style="font-size:22px;font-weight:700;font-family:'Kanit',sans-serif;color:var(--wh);line-height:1.1" id="t-loVal">-- <span style="font-size:12px;font-weight:400">ม.</span></div>
+        <div style="font-size:11px;color:var(--of);margin-top:3px" id="t-loTime">--</div>
+      </div>
+      <div class="score-card">
+        <div style="font-size:10px;color:var(--of);margin-bottom:4px;font-family:'Kanit',sans-serif">อีกกี่ชั่วโมง</div>
+        <div style="font-size:18px;font-weight:700;font-family:'Kanit',sans-serif;color:var(--wh);line-height:1.1" id="t-countdown">--</div>
+        <div style="margin-top:5px" id="t-countdownLabel"></div>
+      </div>
+    </div>
+
+    <div style="background:rgba(13,40,71,0.6);border:1px solid rgba(77,184,232,0.15);border-radius:16px;padding:16px;margin-bottom:16px">
+      <div style="font-size:10px;color:var(--of);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;font-family:'Kanit',sans-serif">กราฟระดับน้ำ 24 ชั่วโมง</div>
+      <div style="position:relative;width:100%;height:200px">
+        <canvas id="tideChartMain" role="img" aria-label="กราฟแสดงระดับน้ำขึ้น-น้ำลงบางแสน 24 ชั่วโมง">ข้อมูลระดับน้ำ 24 ชั่วโมง</canvas>
+      </div>
+    </div>
+
+    <div style="font-size:11px;color:var(--of);font-family:'Kanit',sans-serif;margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">จุด Hi/Lo วันนี้</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:16px" id="t-hiloGrid">
+      <div style="color:var(--of);font-size:12px;padding:10px">กำลังคำนวณ...</div>
+    </div>
+
+    <div style="font-size:10px;color:rgba(77,184,232,0.5);display:flex;align-items:center;gap:6px;font-family:'Kanit',sans-serif">
+      <span style="width:6px;height:6px;border-radius:50%;background:var(--sr);display:inline-block;animation:pulse 2s infinite"></span>
+      อัปเดตทุก 60 วิ · Tide: Harmonic constituents 12 ตัว อ้างอิงกรมอุทกศาสตร์ · Weather: Open-Meteo (บางแสน 13.28°N 100.92°E)
+    </div>
+  </div>
+</div>
+
+<!-- Plan PIN Modal -->
+<!-- HISTORY PAGE -->
+<div class="page" id="page-history">
+  <div class="feature-page">
+    <div class="page-header">
+      <div class="page-title">🕐 ประวัติการเปลี่ยนสถานะเครื่องจักร</div>
+      <div class="page-subtitle">บันทึกการเปลี่ยนสถานะทั้งหมด เรียงจากล่าสุด · เก็บได้สูงสุด 500 รายการ</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <span style="font-size:10px;color:var(--of);font-family:'Kanit',sans-serif">กรองสถานที่:</span>
+        <select id="histLocFilter" onchange="renderHistory()" style="font-family:'Kanit',sans-serif;font-size:11px;padding:5px 10px;border-radius:20px;border:1px solid rgba(77,184,232,0.25);background:rgba(13,40,71,0.6);color:var(--of);cursor:pointer;outline:none">
+          <option value="all">ทุกสถานที่</option>
+          <option>สถานีแสนสุขเหนือ</option><option>สถานีลิ้นจี่(บางแสนสาย2)</option>
+          <option>สถานีแหลมแท่น</option><option>สถานีสุขุมวิท</option>
+          <option>สถานีหาดวอนนภา</option><option>สถานีแสนสุขใต้</option>
+        </select>
+        <select id="histStatusFilter" onchange="renderHistory()" style="font-family:'Kanit',sans-serif;font-size:11px;padding:5px 10px;border-radius:20px;border:1px solid rgba(77,184,232,0.25);background:rgba(13,40,71,0.6);color:var(--of);cursor:pointer;outline:none">
+          <option value="all">ทุกสถานะ</option>
+          <option>กำลังทำงาน</option><option>ปกติ(พร้อมทำงาน)</option>
+          <option>หยุดทำงาน(สลับเวลาทำงาน)</option><option>ซ่อมบำรุง</option>
+          <option>ชำรุด</option><option>ส่งซ่อมผู้รับเหมา</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span style="font-size:11px;color:var(--of);font-family:'Kanit',sans-serif" id="histCount"></span>
+        <button onclick="clearHistoryConfirm()" style="font-family:'Kanit',sans-serif;font-size:11px;padding:4px 12px;border-radius:20px;border:1px solid rgba(244,67,54,0.3);background:transparent;color:rgba(244,67,54,0.6);cursor:pointer">🗑 ล้างทั้งหมด</button>
+      </div>
+    </div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="planPinOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closePlanModal()">✕</button>
+    <div class="modal-title" id="planPinTitle"></div>
+    <div class="modal-mid">กรอกรหัสผ่านเพื่อดำเนินการ</div>
+    <div><div class="pin-label">🔐 รหัสผ่าน <span style="font-size:10px;color:rgba(77,184,232,0.5);font-weight:400">(รหัส: SMP2026)</span></div>
+      <div style="position:relative">
+        <input type="password" class="pin-input" id="planPinInput" placeholder="••••••••" maxlength="10" oninput="document.getElementById('planPinError').classList.remove('show')" style="padding-right:42px">
+        <button onclick="togglePinVis('planPinInput','eyeIcon2')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--of);font-size:16px;padding:4px" id="eyeIcon2">👁</button>
+      </div>
+      <div class="pin-error" id="planPinError">รหัสผ่านไม่ถูกต้อง</div>
+    </div>
+    <!-- edit fields -->
+    <div id="planEditFields" style="display:none;margin-top:14px">
+      <div class="form-grid" style="margin-bottom:8px">
+        <div class="form-field"><label>ชื่องาน</label><input type="text" id="editName"></div>
+        <div class="form-field"><label>สถานที่</label>
+          <select id="editLoc"><option>สถานีแสนสุขเหนือ</option><option>สถานีลิ้นจี่(บางแสนสาย2)</option><option>สถานีแหลมแท่น</option><option>สถานีสุขุมวิท</option><option>สถานีหาดวอนนภา</option><option>สถานีแสนสุขใต้</option></select>
+        </div>
+        <div class="form-field"><label>วันที่</label><input type="date" id="editDate"></div>
+        <div class="form-field"><label>สถานะ</label>
+          <select id="editStatus"><option value="รอดำเนินการ">รอดำเนินการ</option><option value="กำลังดำเนินการ">กำลังดำเนินการ</option><option value="เสร็จสิ้น">เสร็จสิ้น</option></select>
+        </div>
+      </div>
+      <div class="form-field"><label>รายละเอียด</label><textarea id="editDesc" style="width:100%;background:rgba(10,22,40,0.7);border:1px solid rgba(77,184,232,0.2);border-radius:8px;padding:8px 10px;color:var(--wh);font-family:'Sarabun',sans-serif;font-size:12px;outline:none;resize:vertical;min-height:55px"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closePlanModal()">ยกเลิก</button>
+      <button class="btn-save" id="planActionBtn" onclick="confirmPlanAction()">ดำเนินการ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title" id="modalMachineName"></div>
+    <div class="modal-mid" id="modalMachineId"></div>
+    <div>
+      <div class="pin-label">🔐 รหัสผ่าน <span style="font-size:10px;color:rgba(77,184,232,0.5);font-weight:400">(รหัส: SMP2026)</span></div>
+      <div style="position:relative">
+        <input type="password" class="pin-input" id="pinInput" placeholder="••••••••" maxlength="10" oninput="clearPinError()" style="padding-right:42px">
+        <button onclick="togglePinVis('pinInput','eyeIcon1')" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--of);font-size:16px;padding:4px" id="eyeIcon1">👁</button>
+      </div>
+      <div class="pin-error" id="pinError">รหัสผ่านไม่ถูกต้อง</div>
+    </div>
+    <div style="font-size:11px;color:var(--tl);font-family:'Kanit',sans-serif;margin:14px 0 7px">เลือกสถานะใหม่</div>
+    <div class="status-options" id="statusOptions"></div>
+    <div style="margin-top:14px">
+      <div class="pin-label">📝 หมายเหตุ <span style="font-size:10px;color:rgba(77,184,232,0.5);font-weight:400">(ไม่บังคับ)</span></div>
+      <textarea id="remarkInput" placeholder="เช่น บูทแกนเพลาชำรุด, รอชิ้นส่วน..." style="width:100%;background:rgba(10,22,40,0.8);border:1px solid rgba(77,184,232,0.25);border-radius:10px;padding:10px 14px;color:var(--wh);font-family:'Sarabun',sans-serif;font-size:13px;outline:none;resize:none;height:70px;transition:border-color 0.2s" onfocus="this.style.borderColor='var(--of)'" onblur="this.style.borderColor='rgba(77,184,232,0.25)'"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn-save" id="saveBtn" onclick="saveStatus()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"><span id="toastIcon">✅</span> <span id="toastMsg"></span></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const BIN_ID='69fd84cfc0954111d8f30210';
+const API_KEY='$2a$10$XmlQj8.0TPaBCUs3JBV.D.dcZZU/md1n3ZZNbX6dX.7DmOinPXQi6';
+const BIN_URL=`https://api.jsonbin.io/v3/b/${BIN_ID}`;
+const HEADERS={'Content-Type':'application/json','X-Master-Key':API_KEY,'X-Bin-Versioning':'false'};
+const PIN='SMP2026';
+const AUTO_REFRESH_MS=60000;
+
+const STATUSES=[
+  {key:'กำลังทำงาน',color:'#00d4aa',cls:'st-running'},
+  {key:'ปกติ(พร้อมทำงาน)',color:'#4fc3f7',cls:'st-normal'},
+  {key:'หยุดทำงาน(สลับเวลาทำงาน)',color:'#78909c',cls:'st-stopped'},
+  {key:'ซ่อมบำรุง',color:'#ffb300',cls:'st-maint'},
+  {key:'ชำรุด',color:'#f44336',cls:'st-broken'},
+  {key:'ส่งซ่อมผู้รับเหมา',color:'#ab47bc',cls:'st-contractor'},
+];
+const ICONS={'สถานีแสนสุขเหนือ':'🌊','สถานีลิ้นจี่(บางแสนสาย2)':'🌴','สถานีแหลมแท่น':'⛵','สถานีสุขุมวิท':'🏙️','สถานีหาดวอนนภา':'🏖️','สถานีแสนสุขใต้':'🐚'};
+const LOC_CAP={'สถานีแสนสุขเหนือ':'1000 kVA','สถานีลิ้นจี่(บางแสนสาย2)':'100 kVA','สถานีแหลมแท่น':'250 kVA','สถานีสุขุมวิท':'160 kVA','สถานีหาดวอนนภา':'250/500 kVA','สถานีแสนสุขใต้':'1000 kVA'};
+const LOCS=['สถานีแสนสุขเหนือ','สถานีลิ้นจี่(บางแสนสาย2)','สถานีแหลมแท่น','สถานีสุขุมวิท','สถานีหาดวอนนภา','สถานีแสนสุขใต้'];
+const SOR_ITEMS=['สะสาง (Seiri)','สะดวก (Seiton)','สะอาด (Seiso)','สุขลักษณะ (Seiketsu)','สร้างนิสัย (Shitsuke)','ความปลอดภัย (Safety)'];
+const DEFAULT_MACHINES=[
+  {id:'SSN-001',location:'สถานีแสนสุขเหนือ',name:'ปั๊มสูบน้ำเข้าระบบ #3',type:'Pump',capacity:'1000 kVA',status:'กำลังทำงาน',updated:'08/05/2026 07:00'},
+  {id:'SSN-002',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #2',type:'Aerator',capacity:'1000 kVA',status:'กำลังทำงาน',updated:'08/05/2026 07:00'},
+  {id:'SSN-003',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #3',type:'Aerator',capacity:'1000 kVA',status:'กำลังทำงาน',updated:'08/05/2026 07:00'},
+  {id:'SSN-004',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #7',type:'Aerator',capacity:'1000 kVA',status:'กำลังทำงาน',updated:'08/05/2026 07:00'},
+  {id:'SSN-005',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #12',type:'Aerator',capacity:'1000 kVA',status:'กำลังทำงาน',updated:'08/05/2026 07:00'},
+  {id:'SSN-006',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #14',type:'Aerator',capacity:'1000 kVA',status:'กำลังทำงาน',updated:'08/05/2026 07:00'},
+  {id:'SSN-007',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #16',type:'Aerator',capacity:'1000 kVA',status:'กำลังทำงาน',updated:'08/05/2026 07:00'},
+  {id:'SSN-008',location:'สถานีแสนสุขเหนือ',name:'ปั๊มสูบน้ำเข้าระบบ #1',type:'Pump',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SSN-009',location:'สถานีแสนสุขเหนือ',name:'ปั๊มสูบน้ำเข้าระบบ #2',type:'Pump',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SSN-010',location:'สถานีแสนสุขเหนือ',name:'ปั๊มสูบน้ำเข้าระบบ #4',type:'Pump',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SSN-011',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #1',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SSN-012',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #4',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SSN-013',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #5',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SSN-014',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #6',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SSN-015',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #8',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SSN-016',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #9',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SSN-017',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #10',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SSN-018',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #11',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SSN-019',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #13',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SSN-020',location:'สถานีแสนสุขเหนือ',name:'Jet Aerator #15',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'LLN-001',location:'สถานีลิ้นจี่(บางแสนสาย2)',name:'ปั๊มสูบน้ำ #2',type:'Pump',capacity:'100 kVA',status:'กำลังทำงาน',updated:'08/05/2026 07:00'},
+  {id:'LLN-002',location:'สถานีลิ้นจี่(บางแสนสาย2)',name:'ปั๊มสูบน้ำ #1',type:'Pump',capacity:'100 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'LLN-003',location:'สถานีลิ้นจี่(บางแสนสาย2)',name:'ปั๊มสูบน้ำ #3',type:'Pump',capacity:'100 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'LTN-001',location:'สถานีแหลมแท่น',name:'ปั๊มระบายน้ำฝน #1',type:'Pump',capacity:'250 kVA',status:'ปกติ(พร้อมทำงาน)',updated:'08/05/2026 07:00'},
+  {id:'LTN-002',location:'สถานีแหลมแท่น',name:'ปั๊มระบายน้ำฝน #3',type:'Pump',capacity:'250 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'LTN-003',location:'สถานีแหลมแท่น',name:'ปั๊มระบายน้ำฝน #2',type:'Pump',capacity:'250 kVA',status:'ส่งซ่อมผู้รับเหมา',updated:'08/05/2026 07:00'},
+  {id:'SKW-001',location:'สถานีสุขุมวิท',name:'ปั๊มสูบน้ำเข้าระบบ #1',type:'Pump',capacity:'160 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SKW-002',location:'สถานีสุขุมวิท',name:'ปั๊มสูบน้ำเข้าระบบ #2',type:'Pump',capacity:'160 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SKW-003',location:'สถานีสุขุมวิท',name:'ปั๊มสูบน้ำเข้าระบบ #3',type:'Pump',capacity:'160 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'WNP-001',location:'สถานีหาดวอนนภา',name:'ปั๊มสูบน้ำเข้าระบบ #1',type:'Pump',capacity:'250 kVA',status:'กำลังทำงาน',updated:'08/05/2026 07:00'},
+  {id:'WNP-002',location:'สถานีหาดวอนนภา',name:'ปั๊มสูบน้ำเข้าระบบ #2',type:'Pump',capacity:'250 kVA',status:'ปกติ(พร้อมทำงาน)',updated:'08/05/2026 07:00'},
+  {id:'WNP-003',location:'สถานีหาดวอนนภา',name:'ปั๊มระบายน้ำฝน #1',type:'Pump',capacity:'500 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'WNP-004',location:'สถานีหาดวอนนภา',name:'ปั๊มระบายน้ำฝน #3',type:'Pump',capacity:'500 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'WNP-005',location:'สถานีหาดวอนนภา',name:'ปั๊มสูบน้ำเข้าระบบ #3',type:'Pump',capacity:'250 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'WNP-006',location:'สถานีหาดวอนนภา',name:'ปั๊มระบายน้ำฝน #2',type:'Pump',capacity:'500 kVA',status:'หยุดทำงาน(สลับเวลาทำงาน)',updated:'08/05/2026 07:00'},
+  {id:'SST-001',location:'สถานีแสนสุขใต้',name:'Jet Aerator #2',type:'Aerator',capacity:'1000 kVA',status:'กำลังทำงาน',updated:'08/05/2026 07:00'},
+  {id:'SST-002',location:'สถานีแสนสุขใต้',name:'Jet Aerator #3',type:'Aerator',capacity:'1000 kVA',status:'กำลังทำงาน',updated:'08/05/2026 07:00'},
+  {id:'SST-003',location:'สถานีแสนสุขใต้',name:'Jet Aerator #7',type:'Aerator',capacity:'1000 kVA',status:'กำลังทำงาน',updated:'08/05/2026 07:00'},
+  {id:'SST-004',location:'สถานีแสนสุขใต้',name:'Jet Aerator #1',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SST-005',location:'สถานีแสนสุขใต้',name:'Jet Aerator #4',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SST-006',location:'สถานีแสนสุขใต้',name:'Jet Aerator #5',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SST-007',location:'สถานีแสนสุขใต้',name:'Jet Aerator #6',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SST-008',location:'สถานีแสนสุขใต้',name:'Jet Aerator #8',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SST-009',location:'สถานีแสนสุขใต้',name:'Jet Aerator #9',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SST-010',location:'สถานีแสนสุขใต้',name:'Jet Aerator #10',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SST-011',location:'สถานีแสนสุขใต้',name:'Jet Aerator #11',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SST-012',location:'สถานีแสนสุขใต้',name:'Jet Aerator #12',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SST-013',location:'สถานีแสนสุขใต้',name:'Jet Aerator #13',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SST-014',location:'สถานีแสนสุขใต้',name:'Jet Aerator #14',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SST-015',location:'สถานีแสนสุขใต้',name:'Jet Aerator #15',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+  {id:'SST-016',location:'สถานีแสนสุขใต้',name:'Jet Aerator #16',type:'Aerator',capacity:'1000 kVA',status:'ชำรุด',updated:'08/05/2026 07:00'},
+];
+
+let machines=[],plans=[],fireExts=[],sorData={},statusHistory=[];
+let activeLoc='all',activeStatusFilter='all',donutChart=null;
+let currentMachineId=null,selectedNewStatus=null,activeSorLoc=LOCS[0];
+
+function initSorData(){LOCS.forEach(loc=>{if(!sorData[loc])sorData[loc]=SOR_ITEMS.map(item=>({item,score:3,checks:[{text:'ไม่มีของที่ไม่จำเป็น',done:false},{text:'จัดเก็บถูกที่ถูกทาง',done:false},{text:'ความสะอาดเป็นระเบียบ',done:false}]}));});}
+function addMonthsStr(date,n){const d=new Date(date);d.setMonth(d.getMonth()+n);return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;}
+function initDefaultFireExts(){
+  if(fireExts.length>0)return;
+  const t=new Date();
+  fireExts=[
+    {id:'FE-001',name:'ถังผงเคมีแห้ง 15 กก.',loc:'สถานีแสนสุขเหนือ',lastCheck:'01/03/2026',nextCheck:addMonthsStr(t,1)},
+    {id:'FE-002',name:'ถังผงเคมีแห้ง 15 กก.',loc:'สถานีแสนสุขเหนือ',lastCheck:'01/03/2026',nextCheck:addMonthsStr(t,4)},
+    {id:'FE-003',name:'ถังผงเคมีแห้ง 15 กก.',loc:'สถานีแสนสุขใต้',lastCheck:'15/02/2026',nextCheck:addMonthsStr(t,-1)},
+    {id:'FE-004',name:'ถังCO2 5 กก.',loc:'อาคารควบคุม',lastCheck:'01/04/2026',nextCheck:addMonthsStr(t,5)},
+    {id:'FE-005',name:'ถังผงเคมีแห้ง 10 กก.',loc:'สถานีหาดวอนนภา',lastCheck:'10/01/2026',nextCheck:addMonthsStr(t,-2)},
+  ];
+}
+function getFireStatus(nc){
+  if(!nc)return 'ok';const p=nc.split('/');if(p.length!==3)return 'ok';
+  const diff=(new Date(p[2],p[1]-1,p[0])-new Date())/86400000;
+  if(diff<0)return 'overdue';if(diff<=30)return 'warn';return 'ok';
+}
+function showPage(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(id==='plan')renderPlanTable();
+  if(id==='fire')renderFireGrid();
+  if(id==='sor')renderSor();
+  if(id==='water')renderWQ();
+  if(id==='history')renderHistory();
+  if(id==='tide'){
+    tideUpdate();fetchWeather();
+    if(!tideInterval)tideInterval=setInterval(()=>{tideUpdate();fetchWeather();},60000);
+  } else {
+    if(tideInterval){clearInterval(tideInterval);tideInterval=null;}
+  }
+}
+function setSyncStatus(s,t){document.getElementById('syncDot').className='sync-dot '+s;document.getElementById('syncText').textContent=t;}
+async function loadFromCloud(){
+  const btn=document.getElementById('refreshBtn');const icon=document.getElementById('refreshIcon');
+  btn.disabled=true;icon.className='spin';icon.textContent='⟳';
+  setSyncStatus('syncing','กำลังโหลด...');
+  try{
+    const res=await fetch(BIN_URL+'/latest',{headers:{'X-Master-Key':API_KEY}});
+    if(!res.ok)throw new Error();
+    const data=await res.json();let rec=data.record;
+    if(rec&&rec.machines){machines=rec.machines;if(rec.plans)plans=rec.plans;if(rec.fireExts)fireExts=rec.fireExts;if(rec.sorData)sorData=rec.sorData;if(rec.statusHistory)statusHistory=rec.statusHistory;}
+    else if(Array.isArray(rec)&&rec.length>0)machines=rec;
+    else{machines=JSON.parse(JSON.stringify(DEFAULT_MACHINES));await saveToCloud(false);}
+    if(!plans)plans=[];
+    initDefaultFireExts();initSorData();
+    setSyncStatus('ok','ซิงค์แล้ว — '+new Date().toLocaleTimeString('th-TH'));
+    renderAll();document.getElementById('loadingOverlay').classList.add('hidden');
+  }catch(e){
+    setSyncStatus('error','ใช้ข้อมูล offline');
+    if(machines.length===0)machines=JSON.parse(JSON.stringify(DEFAULT_MACHINES));
+    if(!plans)plans=[];
+    initDefaultFireExts();initSorData();
+    renderAll();document.getElementById('loadingOverlay').classList.add('hidden');
+  }finally{btn.disabled=false;icon.className='';icon.textContent='⟳';}
+}
+async function saveToCloud(fb=true){
+  setSyncStatus('syncing','กำลังบันทึก...');
+  try{
+    const res=await fetch(BIN_URL,{method:'PUT',headers:HEADERS,body:JSON.stringify({machines,plans,fireExts,sorData,statusHistory})});
+    if(!res.ok)throw new Error();
+    setSyncStatus('ok','บันทึกแล้ว — '+new Date().toLocaleTimeString('th-TH'));
+    if(fb)showToast('✅','บันทึกและซิงค์เรียบร้อย');
+  }catch(e){setSyncStatus('error','บันทึกล้มเหลว');if(fb)showToast('❌','บันทึกไม่สำเร็จ');}
+}
+function renderAll(){const f=getFiltered();renderChart(f);renderSummaryCards();renderAccordion();}
+function getFiltered(){return machines.filter(m=>(activeLoc==='all'||m.location===activeLoc)&&(activeStatusFilter==='all'||m.status===activeStatusFilter));}
+
+function renderSummaryCards(){
+  const stC={
+    'กำลังทำงาน':  {c:'#00d4aa',icon:'⚡',short:'ทำงาน'},
+    'ปกติ(พร้อมทำงาน)': {c:'#4fc3f7',icon:'✅',short:'ปกติ'},
+    'หยุดทำงาน(สลับเวลาทำงาน)':{c:'#78909c',icon:'⏸',short:'หยุด'},
+    'ซ่อมบำรุง':   {c:'#ffb300',icon:'🔧',short:'ซ่อมบำรุง'},
+    'ชำรุด':       {c:'#f44336',icon:'❌',short:'ชำรุด'},
+    'ส่งซ่อมผู้รับเหมา':{c:'#ab47bc',icon:'🚗',short:'ส่งซ่อม'},
+  };
+  const counts={};Object.keys(stC).forEach(k=>counts[k]=0);
+  machines.forEach(m=>{if(counts[m.status]!==undefined)counts[m.status]++;});
+  const badge=document.getElementById('totalMachinesBadge');
+  if(badge) badge.textContent=machines.length;
+  document.getElementById('summaryCards').innerHTML=Object.entries(stC).map(([k,v])=>{
+    const active=activeStatusFilter===k;
+    const hasData=counts[k]>0;
+    return `<div onclick="filterByStatusDash('${k}')"
+      style="background:${active?v.c+'22':'rgba(13,40,71,0.6)'};
+             border:2px solid ${active?v.c:hasData?v.c+'44':'rgba(77,184,232,0.1)'};
+             border-radius:16px;padding:14px 6px 12px;text-align:center;cursor:pointer;
+             transition:all 0.2s;-webkit-tap-highlight-color:transparent"
+      ontouchstart="this.style.opacity='0.7'" ontouchend="this.style.opacity='1'">
+      <div style="font-size:26px;line-height:1;margin-bottom:4px">${v.icon}</div>
+      <div style="font-size:34px;font-weight:700;font-family:'Kanit',sans-serif;
+                  color:${hasData?v.c:'rgba(202,240,248,0.25)'};line-height:1">${counts[k]}</div>
+      <div style="font-size:10px;color:${hasData?v.c:'rgba(202,240,248,0.2)'};
+                  font-family:'Kanit',sans-serif;margin-top:4px;line-height:1.3;
+                  font-weight:${active?'700':'400'}">${v.short}</div>
+    </div>`;
+  }).join('');
+}
+
+let collapsedStations={};
+function toggleStation(loc){
+  collapsedStations[loc]=!collapsedStations[loc];
+  const body=document.getElementById('st-body-'+loc);
+  const arrow=document.getElementById('st-arrow-'+loc);
+  if(body){
+    const open=!collapsedStations[loc];
+    body.style.display=open?'flex':'none';
+    if(open) body.style.padding='12px'; else body.style.padding='0';
+  }
+  if(arrow){arrow.textContent=collapsedStations[loc]?'▶':'▼';}
+}
+function collapseAll(){
+  const locs=[...new Set(machines.map(m=>m.location))];
+  locs.forEach(loc=>{collapsedStations[loc]=true;});
+  renderAccordion();
+}
+function expandAll(){
+  collapsedStations={};
+  renderAccordion();
+}
+
+function filterByStatusDash(status){
+  activeStatusFilter=activeStatusFilter===status?'all':status;
+  renderAll();
+}
+
+function renderAccordion(){
+  const locs=[...new Set(machines.map(m=>m.location))];
+  const stColors={'กำลังทำงาน':'#00d4aa','ปกติ(พร้อมทำงาน)':'#4fc3f7','หยุดทำงาน(สลับเวลาทำงาน)':'#78909c','ซ่อมบำรุง':'#ffb300','ชำรุด':'#f44336','ส่งซ่อมผู้รับเหมา':'#ab47bc'};
+  document.getElementById('stationAccordion').innerHTML=locs.map(loc=>{
+    const all=machines.filter(m=>m.location===loc);
+    const shown=all.filter(m=>activeStatusFilter==='all'||m.status===activeStatusFilter);
+    const isOpen=!collapsedStations[loc];
+    const icon=ICONS[loc]||'🔩';
+    const cap=LOC_CAP[loc]||'';
+    // count per status
+    const stCounts={};
+    all.forEach(m=>{stCounts[m.status]=(stCounts[m.status]||0)+1;});
+    const pills=Object.entries(stCounts).map(([s,n])=>`
+      <span style="display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:10px;
+                   font-size:11px;font-family:'Kanit',sans-serif;font-weight:500;
+                   background:${stColors[s]||'#caf0f8'}20;color:${stColors[s]||'#caf0f8'};
+                   border:1px solid ${stColors[s]||'#caf0f8'}35">
+        <span style="width:6px;height:6px;border-radius:50%;background:${stColors[s]||'#caf0f8'};display:inline-block;flex-shrink:0"></span>${n}
+      </span>`).join('');
+
+    const cards=shown.map(m=>{
+      const c=stColors[m.status]||'#caf0f8';
+      const isRun=m.status==='กำลังทำงาน';
+      return `
+        <div onclick="openModal('${m.id}')"
+          style="background:rgba(10,22,40,0.55);border:1px solid ${c}35;border-left:4px solid ${c};
+                 border-radius:12px;padding:12px 14px;display:flex;align-items:center;
+                 justify-content:space-between;gap:10px;cursor:pointer;
+                 -webkit-tap-highlight-color:transparent;transition:opacity 0.15s"
+          ontouchstart="this.style.opacity='0.7'" ontouchend="this.style.opacity='1'">
+          <div style="flex:1;min-width:0">
+            <div style="font-family:'Kanit',sans-serif;font-size:15px;font-weight:600;
+                        color:var(--wh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.name}</div>
+            ${m.remark?`<div style="font-size:11px;color:rgba(255,179,0,0.75);margin-top:3px;
+                                    white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📝 ${m.remark}</div>`:''}
+            <div style="font-size:10px;color:rgba(202,240,248,0.3);margin-top:2px">${m.updated}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;
+                      background:${c}15;border:1px solid ${c}40;flex-shrink:0">
+            ${isRun
+              ?`<span style="width:7px;height:7px;border-radius:50%;background:${c};display:inline-block;animation:pulse 2s infinite;box-shadow:0 0 6px ${c}"></span>`
+              :`<span style="width:7px;height:7px;border-radius:50%;background:${c};display:inline-block"></span>`}
+            <span style="font-family:'Kanit',sans-serif;font-size:11px;font-weight:600;color:${c}">${m.status}</span>
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div style="margin-bottom:10px;border-radius:16px;overflow:hidden;
+                  border:1px solid rgba(77,184,232,0.15);
+                  box-shadow:0 2px 16px rgba(0,0,0,0.2)">
+        <!-- STATION HEADER -->
+        <div onclick="toggleStation('${loc.replace(/'/g,"\\'")}')"
+          style="background:rgba(13,40,71,0.85);padding:14px 16px;cursor:pointer;
+                 display:flex;align-items:center;gap:12px;user-select:none;
+                 -webkit-tap-highlight-color:transparent;transition:background 0.2s"
+          ontouchstart="this.style.background='rgba(26,111,168,0.3)'"
+          ontouchend="this.style.background='rgba(13,40,71,0.85)'">
+          <span style="font-size:22px;flex-shrink:0">${icon}</span>
+          <div style="flex:1;min-width:0">
+            <div style="font-family:'Kanit',sans-serif;font-size:16px;font-weight:700;
+                        color:var(--wh);line-height:1.2">${loc}</div>
+            <div style="font-size:10px;color:var(--of);margin-top:1px">${cap?`หม้อแปลง ${cap} · `:''}</div>
+            <div style="display:flex;align-items:center;gap:4px;margin-top:6px;flex-wrap:wrap">${pills}</div>
+          </div>
+          <div style="text-align:center;flex-shrink:0;min-width:44px">
+            <div style="font-size:30px;font-weight:700;font-family:'Kanit',sans-serif;
+                        color:var(--wh);line-height:1">${all.length}</div>
+            <div style="font-size:10px;color:var(--of);font-family:'Kanit',sans-serif">เครื่อง</div>
+          </div>
+          <div style="width:28px;height:28px;border-radius:50%;background:rgba(77,184,232,0.1);
+                      border:1px solid rgba(77,184,232,0.25);display:flex;align-items:center;
+                      justify-content:center;flex-shrink:0;transition:transform 0.3s;
+                      transform:rotate(${isOpen?'0':'−90'}deg)">
+            <span style="color:var(--of);font-size:11px" id="st-arrow-${loc}">${isOpen?'▼':'▶'}</span>
+          </div>
+        </div>
+        <!-- STATION BODY -->
+        <div id="st-body-${loc}"
+          style="display:${isOpen?'flex':'none'};flex-direction:column;gap:8px;
+                 background:rgba(8,18,35,0.4);padding:${isOpen?'12px':'0'}">
+          ${shown.length===0
+            ?`<div style="text-align:center;padding:20px;color:var(--of);font-size:13px;
+                          font-family:'Kanit',sans-serif;opacity:0.6">ไม่มีเครื่องจักรที่ตรงเงื่อนไข</div>`
+            :cards}
+        </div>
+      </div>`;
+  }).join('');
+}
+function renderChart(filtered){
+  const counts={};STATUSES.forEach(s=>counts[s.key]=0);
+  filtered.forEach(m=>{if(counts[m.status]!==undefined)counts[m.status]++;});
+  const total=filtered.length;
+  document.getElementById('totalCount').textContent=total;
+  document.getElementById('legendGrid').innerHTML=STATUSES.map(s=>`<div class="legend-item"><div class="legend-dot" style="background:${s.color};color:${s.color}"></div><div><div class="legend-name">${s.key}</div><div><span class="legend-count">${counts[s.key]}</span><span class="legend-pct"> / ${total>0?Math.round(counts[s.key]/total*100):0}%</span></div></div></div>`).join('');
+  const ctx=document.getElementById('donutChart').getContext('2d');
+  if(donutChart)donutChart.destroy();
+  const vals=STATUSES.map(s=>counts[s.key]);const allZ=vals.every(v=>v===0);
+  donutChart=new Chart(ctx,{type:'doughnut',data:{labels:STATUSES.map(s=>s.key),datasets:[{data:allZ?[1]:vals,backgroundColor:allZ?['rgba(77,184,232,0.1)']:STATUSES.map(s=>s.color+'cc'),borderColor:allZ?['rgba(77,184,232,0.2)']:STATUSES.map(s=>s.color),borderWidth:2,hoverOffset:6}]},options:{cutout:'72%',responsive:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.label}: ${c.raw} เครื่อง`},backgroundColor:'rgba(13,40,71,0.95)',borderColor:'rgba(77,184,232,0.3)',borderWidth:1,titleColor:'#caf0f8',bodyColor:'#fff',padding:8,cornerRadius:7}},animation:{duration:600}}});
+}
+function renderLocTabs(){
+  const locs=['all',...new Set(machines.map(m=>m.location))];
+  document.getElementById('locationNav').innerHTML=locs.map(l=>`<button class="loc-tab ${l===activeLoc?'active':''}" onclick="setLocation('${l}')">${l==='all'?'🌊 ทั้งหมด':l}</button>`).join('');
+}
+function renderMachineContent(filtered){
+  const c=document.getElementById('machineContent');
+  if(activeLoc==='all'){const locs=[...new Set(machines.map(m=>m.location))];c.innerHTML=locs.map(loc=>{const lm=filtered.filter(m=>m.location===loc);return lm.length===0?'':renderLocSection(loc,lm);}).join('');}
+  else{c.innerHTML=filtered.length===0?`<div style="text-align:center;padding:50px;color:var(--of);font-family:'Kanit',sans-serif;opacity:0.6">ไม่พบเครื่องจักรที่ตรงเงื่อนไข</div>`:renderLocSection(activeLoc,filtered);}
+}
+function renderLocSection(loc,lm){
+  const runC=lm.filter(m=>m.status==='กำลังทำงาน').length;
+  const normC=lm.filter(m=>m.status==='ปกติ(พร้อมทำงาน)').length;
+  const stopC=lm.filter(m=>m.status==='หยุดทำงาน(สลับเวลาทำงาน)').length;
+  const probC=lm.filter(m=>['ชำรุด','ส่งซ่อมผู้รับเหมา','ซ่อมบำรุง'].includes(m.status)).length;
+  const cap=LOC_CAP[loc]||'';
+  return `<div class="location-section"><div class="location-header"><div class="location-icon">${ICONS[loc]||'🔩'}</div><div><div class="location-name">${loc}</div><div class="location-count">${lm.length} เครื่อง${cap?` · หม้อแปลง ${cap}`:''}</div></div><div class="location-stats">${runC>0?`<div class="mini-stat"><span class="mini-dot" style="background:var(--sr)"></span>${runC} ทำงาน</div>`:''}${normC>0?`<div class="mini-stat"><span class="mini-dot" style="background:var(--sn)"></span>${normC} ปกติ</div>`:''}${stopC>0?`<div class="mini-stat"><span class="mini-dot" style="background:var(--ss)"></span>${stopC} หยุด</div>`:''}${probC>0?`<div class="mini-stat"><span class="mini-dot" style="background:var(--sb)"></span>${probC} ปัญหา</div>`:''}</div></div><div class="machines-grid">${lm.map((m,i)=>renderCard(m,i)).join('')}</div></div>`;
+}
+function renderCard(m,i){
+  const st=STATUSES.find(s=>s.key===m.status)||STATUSES[0];
+  const dot=m.status==='กำลังทำงาน'?`<span class="live-dot" style="margin-right:0"></span>`:`<span class="status-dot-badge"></span>`;
+  return `<div class="machine-card ${st.cls}" style="animation-delay:${i*0.04}s"><div class="card-top"><div><div class="machine-id">${m.id}</div><div class="machine-name">${m.name}</div></div><div class="status-badge ${st.cls}" onclick="openModal('${m.id}')">${dot}${m.status}</div></div><div style="margin-top:6px"><span class="meta-tag">⚙️ ${m.type}</span></div>${m.remark?`<div style="margin-top:6px;font-size:10px;color:rgba(255,179,0,0.8);font-family:'Sarabun',sans-serif;display:flex;align-items:flex-start;gap:4px"><span style="flex-shrink:0">📝</span><span>${m.remark}</span></div>`:''}<div class="card-footer"><span class="updated-text">อัปเดต ${m.updated}</span><button class="change-btn" onclick="openModal('${m.id}')">เปลี่ยนสถานะ</button></div></div>`;
+}
+function filterByStatus(status,btn){
+  activeStatusFilter=status;
+  document.querySelectorAll('.filter-btn').forEach(b=>{b.style.background=b.style.borderColor=b.style.color='';});
+  btn.style.background='rgba(77,184,232,0.15)';btn.style.borderColor='var(--of)';btn.style.color='var(--wh)';
+  renderAll();
+}
+function setLocation(loc){activeLoc=loc;renderAll();}
+function openModal(id){
+  const m=machines.find(x=>x.id===id);if(!m)return;
+  currentMachineId=id;selectedNewStatus=m.status;
+  document.getElementById('modalMachineName').textContent=m.name;
+  document.getElementById('modalMachineId').textContent=id+' · '+m.location;
+  document.getElementById('pinInput').value='';
+  document.getElementById('remarkInput').value=m.remark||'';
+  document.getElementById('pinError').classList.remove('show');
+  document.getElementById('saveBtn').disabled=false;
+  document.getElementById('statusOptions').innerHTML=STATUSES.map(s=>`<button class="status-opt ${s.cls} ${m.status===s.key?'selected':''}" style="border-color:${s.color}33;color:${s.color}" onclick="selectStatus('${s.key}',this)"><span class="opt-dot" style="background:${s.color}"></span>${s.key}</button>`).join('');
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('pinInput').focus(),100);
+}
+function selectStatus(s,btn){selectedNewStatus=s;document.querySelectorAll('.status-opt').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open');currentMachineId=null;selectedNewStatus=null;}
+function togglePinVis(inputId,btnId){
+  const inp=document.getElementById(inputId);
+  const btn=document.getElementById(btnId);
+  if(inp.type==='password'){inp.type='text';btn.textContent='🙈';}
+  else{inp.type='password';btn.textContent='👁';}
+}
+function clearPinError(){document.getElementById('pinError').classList.remove('show');}
+async function saveStatus(){
+  if(document.getElementById('pinInput').value!==PIN){document.getElementById('pinError').classList.add('show');document.getElementById('pinInput').focus();return;}
+  if(!selectedNewStatus||!currentMachineId)return;
+  const m=machines.find(x=>x.id===currentMachineId);if(!m)return;
+  m.status=selectedNewStatus;
+  m.remark=document.getElementById('remarkInput').value.trim();
+  const now=new Date();
+  m.updated=`${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  statusHistory.unshift({hid:'H-'+Date.now(),machineId:m.id,machineName:m.name,location:m.location,status:selectedNewStatus,remark:m.remark,datetime:m.updated});
+  if(statusHistory.length>500)statusHistory=statusHistory.slice(0,500);
+  closeModal();renderAll();document.getElementById('saveBtn').disabled=true;
+  await saveToCloud(true);document.getElementById('saveBtn').disabled=false;
+}
+function togglePlanForm(){document.getElementById('planAddForm').classList.toggle('open');}
+function addPlan(){
+  const name=document.getElementById('pName').value.trim();
+  if(!name){showToast('⚠️','กรุณากรอกชื่องาน');return;}
+  plans.push({id:'PLN-'+Date.now(),name,loc:document.getElementById('pLoc').value,date:document.getElementById('pDate').value,owner:'',priority:'กลาง',status:document.getElementById('pStatus').value,desc:document.getElementById('pDesc').value});
+  ['pName','pDesc'].forEach(id=>document.getElementById(id).value='');
+  togglePlanForm();renderPlanTable();saveToCloud(false);showToast('✅','เพิ่มแผนงานแล้ว');
+}
+
+// Plan PIN modal
+let planActionId=null, planActionType=null;
+function openPlanAction(id,type){
+  planActionId=id; planActionType=type;
+  const p=plans.find(x=>x.id===id); if(!p) return;
+  document.getElementById('planPinTitle').textContent=type==='delete'?'ลบแผนงาน: '+p.name:'แก้ไขแผนงาน: '+p.name;
+  document.getElementById('planPinInput').value='';
+  document.getElementById('planPinError').classList.remove('show');
+  if(type==='edit'){
+    document.getElementById('planEditFields').style.display='block';
+    document.getElementById('editName').value=p.name;
+    document.getElementById('editLoc').value=p.loc||'สถานีแสนสุขเหนือ';
+    document.getElementById('editDate').value=p.date||'';
+    document.getElementById('editStatus').value=p.status||'รอดำเนินการ';
+    document.getElementById('editDesc').value=p.desc||'';
+    document.getElementById('planActionBtn').textContent='💾 บันทึก';
+    document.getElementById('planActionBtn').style.background='linear-gradient(135deg,var(--ol),var(--teal))';
+  } else {
+    document.getElementById('planEditFields').style.display='none';
+    document.getElementById('planActionBtn').textContent='🗑 ลบ';
+    document.getElementById('planActionBtn').style.background='linear-gradient(135deg,#c0392b,#e74c3c)';
+  }
+  document.getElementById('planPinOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('planPinInput').focus(),100);
+}
+function closePlanModal(){document.getElementById('planPinOverlay').classList.remove('open');planActionId=null;planActionType=null;}
+function confirmPlanAction(){
+  if(document.getElementById('planPinInput').value!==PIN){document.getElementById('planPinError').classList.add('show');return;}
+  const p=plans.find(x=>x.id===planActionId); if(!p){closePlanModal();return;}
+  if(planActionType==='delete'){
+    plans=plans.filter(x=>x.id!==planActionId);
+    showToast('🗑️','ลบแผนงานแล้ว');
+  } else {
+    p.name=document.getElementById('editName').value.trim()||p.name;
+    p.loc=document.getElementById('editLoc').value;
+    p.date=document.getElementById('editDate').value;
+    p.status=document.getElementById('editStatus').value;
+    p.desc=document.getElementById('editDesc').value;
+    showToast('✅','แก้ไขแผนงานแล้ว');
+  }
+  closePlanModal();renderPlanTable();saveToCloud(false);
+}
+function updatePlanStatus(id,val){const p=plans.find(x=>x.id===id);if(p){p.status=val;saveToCloud(false);}}
+function renderPlanTable(){
+  const fv=document.getElementById('planFilterStatus').value;
+  const f=fv==='all'?plans:plans.filter(p=>p.status===fv);
+  document.getElementById('planCount').textContent=`${f.length} รายการ`;
+  if(f.length===0){document.getElementById('planTableWrap').innerHTML=`<div style="text-align:center;padding:40px;color:var(--of);font-family:'Kanit',sans-serif;opacity:0.6">ยังไม่มีแผนงาน — กด "+ เพิ่มแผนงาน" เพื่อเริ่มต้น</div>`;return;}
+  document.getElementById('planTableWrap').innerHTML=`<div style="overflow-x:auto;border-radius:12px;border:1px solid rgba(77,184,232,0.12)"><table class="plan-table" style="background:rgba(13,40,71,0.5)"><thead><tr><th>ชื่องาน</th><th>สถานที่</th><th>วันที่</th><th>สถานะ</th><th></th></tr></thead><tbody>${f.map(p=>{return `<tr><td><div style="font-weight:500;font-family:'Kanit',sans-serif">${p.name}</div>${p.desc?`<div style="font-size:10px;color:rgba(202,240,248,0.5);margin-top:2px">${p.desc.substring(0,50)}${p.desc.length>50?'...':''}</div>`:''}</td><td style="color:var(--of)">${p.loc||'-'}</td><td style="color:var(--tl)">${p.date||'-'}</td><td><select onchange="updatePlanStatus('${p.id}',this.value)" style="background:rgba(10,22,40,0.7);border:1px solid rgba(77,184,232,0.2);border-radius:7px;padding:3px 7px;color:var(--wh);font-family:'Kanit',sans-serif;font-size:10px;cursor:pointer;outline:none"><option ${p.status==='รอดำเนินการ'?'selected':''}>รอดำเนินการ</option><option ${p.status==='กำลังดำเนินการ'?'selected':''}>กำลังดำเนินการ</option><option ${p.status==='เสร็จสิ้น'?'selected':''}>เสร็จสิ้น</option></select></td><td style="white-space:nowrap"><button class="change-btn" style="margin-right:4px" onclick="openPlanAction('${p.id}','edit')">✏️</button><button class="delete-btn" onclick="openPlanAction('${p.id}','delete')">🗑</button></td></tr>`;}).join('')}</tbody></table></div>`;
+}
+function toggleFireForm(){document.getElementById('fireAddForm').classList.toggle('open');}
+function addFire(){
+  const id=document.getElementById('fId').value.trim();const name=document.getElementById('fName').value.trim();
+  if(!id||!name){showToast('⚠️','กรุณากรอกรหัสและชื่อ');return;}
+  const fmt=d=>{if(!d)return '';const p=d.split('-');return `${p[2]}/${p[1]}/${p[0]}`;};
+  fireExts.push({id,name,loc:document.getElementById('fLoc').value,lastCheck:fmt(document.getElementById('fLastCheck').value),nextCheck:fmt(document.getElementById('fNextCheck').value)});
+  ['fId','fName','fLastCheck','fNextCheck'].forEach(i=>document.getElementById(i).value='');
+  toggleFireForm();renderFireGrid();saveToCloud(false);showToast('✅','เพิ่มถังดับเพลิงแล้ว');
+}
+function renderFireGrid(){
+  let ok=0,warn=0,over=0;
+  fireExts.forEach(f=>{const s=getFireStatus(f.nextCheck);if(s==='ok')ok++;else if(s==='warn')warn++;else over++;});
+  document.getElementById('fireOkCount').textContent=ok;
+  document.getElementById('fireWarnCount').textContent=warn;
+  document.getElementById('fireOverCount').textContent=over;
+  const th={'ok':'ปกติ','warn':'ใกล้ถึงกำหนด','overdue':'เกินกำหนด'};
+  document.getElementById('fireGrid').innerHTML=fireExts.length===0?`<div style="text-align:center;padding:40px;color:var(--of);font-family:'Kanit',sans-serif;opacity:0.6">ยังไม่มีข้อมูลถังดับเพลิง</div>`:fireExts.map(f=>{const s=getFireStatus(f.nextCheck);return `<div class="ext-card ${s}"><div class="ext-id">${f.id}</div><div class="ext-name">${f.name}</div><div class="ext-loc">📍 ${f.loc}</div><div class="ext-row"><div><div class="ext-date">ตรวจล่าสุด: ${f.lastCheck||'-'}</div><div class="ext-date">ครั้งถัดไป: ${f.nextCheck||'-'}</div></div><span class="ext-status-badge ${s}">${th[s]}</span></div></div>`;}).join('');
+}
+function renderSorTabs(){document.getElementById('sorTabs').innerHTML=LOCS.map(loc=>`<button class="sor-tab ${loc===activeSorLoc?'active':''}" onclick="setSorLoc('${loc}')">${loc}</button>`).join('');}
+function setSorLoc(loc){activeSorLoc=loc;renderSor();}
+function toggleCheck(loc,ii,ci){
+  sorData[loc][ii].checks[ci].done=!sorData[loc][ii].checks[ci].done;
+  const tot=sorData[loc][ii].checks.length;const done=sorData[loc][ii].checks.filter(c=>c.done).length;
+  sorData[loc][ii].score=Math.max(1,Math.round(1+(done/tot)*4));
+  renderSor();saveToCloud(false);
+}
+function renderSor(){
+  renderSorTabs();
+  const data=sorData[activeSorLoc]||[];
+  const avg=data.length>0?Math.round(data.reduce((a,b)=>a+b.score,0)/data.length*10)/10:0;
+  document.getElementById('sorScoreGrid').innerHTML=data.map((d,i)=>{const pct=Math.round(d.score/5*100);const color=d.score>=4?'#00d4aa':d.score>=3?'#ffb300':'#f44336';return `<div class="score-card"><div class="score-name">${d.item}</div><div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%;background:${color}"></div></div><div class="score-num">${d.score}/5</div></div>`;}).join('')+`<div class="score-card" style="border:1px solid rgba(77,184,232,0.25)"><div class="score-name" style="color:var(--of)">คะแนนรวม</div><div style="font-family:'Kanit',sans-serif;font-size:28px;font-weight:700;color:var(--wh);margin:8px 0">${avg}<span style="font-size:14px;color:var(--of)">/5</span></div><div style="font-size:10px;color:${avg>=4?'var(--sr)':avg>=3?'var(--sm)':'var(--sb)'}">${avg>=4?'ผ่านเกณฑ์ดีเยี่ยม':avg>=3?'ผ่านเกณฑ์':'ต้องปรับปรุง'}</div></div>`;
+  const allC=data.flatMap((d,i)=>d.checks.map((c,j)=>({...c,ii:i,ci:j,item:d.item})));
+  document.getElementById('sorChecklist').innerHTML=`<div class="check-header">รายการตรวจสอบ — ${activeSorLoc}</div>${allC.map(c=>`<div class="check-item" onclick="toggleCheck('${activeSorLoc}',${c.ii},${c.ci})"><div class="check-box ${c.done?'checked':''}">${c.done?'✓':''}</div><div><div style="font-size:10px;color:var(--of);font-family:'Kanit',sans-serif;margin-bottom:1px">${c.item}</div><div class="check-text ${c.done?'done':''}">${c.text}</div></div></div>`).join('')}`;
+}
+function renderHistory(){
+  const locF=document.getElementById('histLocFilter').value;
+  const stF=document.getElementById('histStatusFilter').value;
+  const filtered=statusHistory.filter(h=>(locF==='all'||h.location===locF)&&(stF==='all'||h.status===stF));
+  document.getElementById('histCount').textContent=filtered.length+' รายการ';
+  if(filtered.length===0){
+    document.getElementById('historyList').innerHTML=`<div style="text-align:center;padding:60px;color:var(--of);font-family:'Kanit',sans-serif;opacity:0.6">ยังไม่มีประวัติการเปลี่ยนสถานะ<br><span style="font-size:11px;margin-top:6px;display:block">ประวัติจะถูกบันทึกทุกครั้งที่มีการเปลี่ยนสถานะเครื่องจักร</span></div>`;
+    return;
+  }
+  const stC={'กำลังทำงาน':'#00d4aa','ปกติ(พร้อมทำงาน)':'#4fc3f7','หยุดทำงาน(สลับเวลาทำงาน)':'#78909c','ซ่อมบำรุง':'#ffb300','ชำรุด':'#f44336','ส่งซ่อมผู้รับเหมา':'#ab47bc'};
+  const th=s=>`font-family:'Kanit',sans-serif;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--of);padding:10px 14px;text-align:left;border-bottom:1px solid rgba(77,184,232,0.15);background:rgba(10,22,40,0.5);white-space:nowrap`;
+  const td=`padding:10px 14px;border-bottom:1px solid rgba(77,184,232,0.06);vertical-align:middle`;
+  document.getElementById('historyList').innerHTML=`
+    <div style="overflow-x:auto;border-radius:14px;border:1px solid rgba(77,184,232,0.12)">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;background:rgba(13,40,71,0.5)">
+        <thead><tr>
+          <th style="${th()}">วันที่/เวลา</th>
+          <th style="${th()}">เครื่องจักร</th>
+          <th style="${th()}">สถานที่</th>
+          <th style="${th()}">สถานะ</th>
+          <th style="${th()}">หมายเหตุ</th>
+        </tr></thead>
+        <tbody>${filtered.map((h,i)=>{
+          const c=stC[h.status]||'#caf0f8';
+          return `<tr style="background:${i%2===0?'transparent':'rgba(77,184,232,0.03)'}">
+            <td style="${td};color:var(--of);font-family:'Kanit',sans-serif;white-space:nowrap">${h.datetime}</td>
+            <td style="${td}">
+              <div style="font-family:'Kanit',sans-serif;font-weight:500;color:var(--wh)">${h.machineName}</div>
+              <div style="font-size:10px;color:rgba(202,240,248,0.4)">${h.machineId||''}</div>
+            </td>
+            <td style="${td};color:var(--of);font-size:11px">${h.location}</td>
+            <td style="${td}"><span style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:10px;font-family:'Kanit',sans-serif;font-weight:500;background:${c}18;color:${c};border:1px solid ${c}40"><span style="width:5px;height:5px;border-radius:50%;background:${c};display:inline-block;flex-shrink:0"></span>${h.status}</span></td>
+            <td style="${td};color:${h.remark?'rgba(255,179,0,0.8)':'rgba(202,240,248,0.25)'};font-size:11px">${h.remark||'—'}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>
+    </div>`;
+}
+function clearHistoryConfirm(){
+  if(!confirm('ล้างประวัติทั้งหมด?'))return;
+  statusHistory=[];renderHistory();saveToCloud(false);showToast('🗑️','ล้างประวัติแล้ว');
+}
+function showToast(icon,msg){document.getElementById('toastIcon').textContent=icon;document.getElementById('toastMsg').textContent=msg;const t=document.getElementById('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200);}
+function updateClock(){const now=new Date();document.getElementById('currentDate').textContent=now.toLocaleDateString('th-TH',{year:'numeric',month:'short',day:'numeric'});document.getElementById('currentTime').textContent=now.toLocaleTimeString('th-TH');}
+function buildBubbles(){const bg=document.getElementById('oceanBg');for(let i=0;i<14;i++){const b=document.createElement('div');b.className='bubble';const s=Math.random()*25+6;b.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;animation-duration:${Math.random()*18+10}s;animation-delay:${Math.random()*14}s`;bg.appendChild(b);}}
+document.getElementById('modalOverlay').addEventListener('click',function(e){if(e.target===this)closeModal();});
+document.getElementById('planPinOverlay').addEventListener('click',function(e){if(e.target===this)closePlanModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closePlanModal();}});
+updateClock();setInterval(updateClock,1000);buildBubbles();loadFromCloud();setInterval(loadFromCloud,AUTO_REFRESH_MS);
+
+/* ===== WATER QUALITY MODULE ===== */
+const WQ_DATA = {
+  1: {
+    date: '3 เมษายน 2569',
+    params: [
+      { name:'1. Temperature', unit:'°C',  std:'-',        north:{inf:25.8, eff:25.6}, south:{inf:25.7, eff:25.9} },
+      { name:'2. pH',          unit:'-',   std:'5.5–9.0',  north:{inf:7.3,  eff:7.8},  south:{inf:7.5,  eff:7.4}  },
+      { name:'3. DO',          unit:'mg/L',std:'-',        north:{inf:2.82, eff:4.12}, south:{inf:2.76, eff:4.79} },
+      { name:'4. BOD',         unit:'mg/L',std:'< 20',     north:{inf:37,   eff:20},   south:{inf:47,   eff:30}   },
+      { name:'5. COD',         unit:'mg/L',std:'-',        north:{inf:104,  eff:69},   south:{inf:117,  eff:110}  },
+      { name:'6. TSS',         unit:'mg/L',std:'< 30',     north:{inf:17,   eff:15},   south:{inf:61,   eff:26}   },
+      { name:'7. Oil & Grease',unit:'mg/L',std:'< 5',      north:{inf:1,    eff:0.2},  south:{inf:1.8,  eff:0}    },
+      { name:'8. Total Nitrogen',unit:'mg/L',std:'< 20',   north:{inf:21.84,eff:19.32},south:{inf:22.4, eff:18.76}},
+      { name:'9. Total Phosphorus',unit:'mg/L',std:'< 2',  north:{inf:1.32, eff:1.23}, south:{inf:0.3,  eff:0.6}  },
+    ]
+  },
+  2: {
+    date: '23 เมษายน 2569',
+    params: [
+      { name:'1. Temperature', unit:'°C',  std:'-',        north:{inf:26.3, eff:26.1}, south:{inf:26.6, eff:27}   },
+      { name:'2. pH',          unit:'-',   std:'5.5–9.0',  north:{inf:7.1,  eff:7.9},  south:{inf:7.1,  eff:7.3}  },
+      { name:'3. DO',          unit:'mg/L',std:'-',        north:{inf:2.61, eff:4.03}, south:{inf:2.67, eff:4.17} },
+      { name:'4. BOD',         unit:'mg/L',std:'< 20',     north:{inf:52,   eff:10},   south:{inf:78,   eff:31}   },
+      { name:'5. COD',         unit:'mg/L',std:'-',        north:{inf:171,  eff:45},   south:{inf:220,  eff:120}  },
+      { name:'6. TSS',         unit:'mg/L',std:'< 30',     north:{inf:17,   eff:3},    south:{inf:78,   eff:28}   },
+      { name:'7. Oil & Grease',unit:'mg/L',std:'< 5',      north:{inf:8.4,  eff:2.9},  south:{inf:7.7,  eff:4.1}  },
+      { name:'8. Total Nitrogen',unit:'mg/L',std:'< 20',   north:{inf:21.84,eff:19.04},south:{inf:21.84,eff:19.04}},
+      { name:'9. Total Phosphorus',unit:'mg/L',std:'< 2',  north:{inf:1.32, eff:1.47}, south:{inf:1.03, eff:0.68} },
+    ]
+  }
+};
+
+function wqRemoval(inf,eff){ if(!inf||inf===0) return '-'; const r=(inf-eff)/inf*100; if(r<0) return '-'; return r.toFixed(1)+'%'; }
+
+function wqStdCheck(param, val){
+  if(param.std==='-'||!param.std) return null;
+  const s=param.std;
+  if(s.startsWith('<')){ const lim=parseFloat(s.replace('<','')); return val<=lim?'pass':'fail'; }
+  if(s.includes('–')||s.includes('-')){
+    const parts=s.replace('–','-').split('-');
+    const lo=parseFloat(parts[0]),hi=parseFloat(parts[1]);
+    return val>=lo&&val<=hi?'pass':'fail';
+  }
+  return null;
+}
+
+function wqBuildTable(params, plant){
+  const thStyle='font-family:\'Kanit\',sans-serif;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--of);padding:10px 12px;text-align:center;border-bottom:1px solid rgba(77,184,232,0.15);background:rgba(10,22,40,0.5)';
+  const tdStyle='padding:9px 12px;border-bottom:1px solid rgba(77,184,232,0.07);color:var(--wh);font-family:\'Sarabun\',sans-serif;text-align:center';
+  let html=`<thead><tr>
+    <th style="${thStyle};text-align:left">พารามิเตอร์</th>
+    <th style="${thStyle}">หน่วย</th>
+    <th style="${thStyle}">มาตรฐาน</th>
+    <th style="${thStyle}">Influent</th>
+    <th style="${thStyle}">Effluent</th>
+    <th style="${thStyle}">% Removal</th>
+  </tr></thead><tbody>`;
+  params.forEach(p=>{
+    const d=p[plant];
+    const check=wqStdCheck(p,d.eff);
+    const effColor=check==='fail'?'#f44336':check==='pass'?'#00d4aa':'var(--wh)';
+    const effBg=check==='fail'?'rgba(244,67,54,0.1)':check==='pass'?'rgba(0,212,170,0.07)':'transparent';
+    const badge=check==='fail'
+      ?'<span style="font-size:9px;padding:1px 6px;border-radius:8px;background:rgba(244,67,54,0.15);color:#f44336;border:1px solid rgba(244,67,54,0.3);margin-left:4px">เกิน</span>'
+      :check==='pass'
+      ?'<span style="font-size:9px;padding:1px 6px;border-radius:8px;background:rgba(0,212,170,0.12);color:#00d4aa;border:1px solid rgba(0,212,170,0.25);margin-left:4px">ผ่าน</span>'
+      :'';
+    html+=`<tr>
+      <td style="${tdStyle};text-align:left;color:var(--tl)">${p.name}</td>
+      <td style="${tdStyle};color:var(--of)">${p.unit}</td>
+      <td style="${tdStyle};color:var(--sm)">${p.std}</td>
+      <td style="${tdStyle}">${d.inf}</td>
+      <td style="${tdStyle};background:${effBg};color:${effColor};font-weight:600">${d.eff}${badge}</td>
+      <td style="${tdStyle};color:var(--of)">${wqRemoval(d.inf,d.eff)}</td>
+    </tr>`;
+  });
+  html+='</tbody>';
+  return html;
+}
+
+function wqBuildSummary(round){
+  const d=WQ_DATA[round];
+  const checkFails=(plant)=>d.params.filter(p=>wqStdCheck(p,p[plant].eff)==='fail');
+  const nFail=checkFails('north'); const sFail=checkFails('south');
+  const plants=[
+    {name:'แสนสุขเหนือ',icon:'🌊',fails:nFail},
+    {name:'แสนสุขใต้',icon:'🐚',fails:sFail},
+  ];
+  return plants.map(pl=>`
+    <div class="score-card">
+      <div style="font-size:12px;font-family:'Kanit',sans-serif;font-weight:600;color:var(--wh);margin-bottom:8px">${pl.icon} ${pl.name}</div>
+      ${pl.fails.length===0
+        ?'<span style="font-size:11px;padding:3px 10px;border-radius:12px;background:rgba(0,212,170,0.12);color:#00d4aa;border:1px solid rgba(0,212,170,0.25)">✅ ผ่านมาตรฐานทุกพารามิเตอร์</span>'
+        :`<span style="font-size:11px;padding:3px 10px;border-radius:12px;background:rgba(244,67,54,0.12);color:#f44336;border:1px solid rgba(244,67,54,0.25)">⚠️ เกินมาตรฐาน ${pl.fails.length} ค่า</span>
+         <div style="margin-top:6px">${pl.fails.map(f=>`<div style="font-size:10px;color:rgba(244,67,54,0.8);font-family:'Sarabun',sans-serif">• ${f.name} (Effluent: ${f[pl.name==='แสนสุขเหนือ'?'north':'south'].eff} ${f.unit}, มาตรฐาน: ${f.std})</div>`).join('')}</div>`
+      }
+    </div>`).join('');
+}
+
+let wqRound=1;
+function showWQRound(r,btn){
+  wqRound=r;
+  document.querySelectorAll('#wq-tab-1,#wq-tab-2').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderWQ();
+}
+function renderWQ(){
+  const d=WQ_DATA[wqRound];
+  document.getElementById('wq-summary').innerHTML=wqBuildSummary(wqRound);
+  document.getElementById('wq-north-table').innerHTML=wqBuildTable(d.params,'north');
+  document.getElementById('wq-south-table').innerHTML=wqBuildTable(d.params,'south');
+}
+const WX_URL='https://api.open-meteo.com/v1/forecast?latitude=13.28&longitude=100.92&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,visibility&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m&timezone=Asia%2FBangkok&forecast_days=2&wind_speed_unit=kmh';
+
+function wxCode(code){
+  if(code===0) return{icon:'☀️',desc:'ท้องฟ้าแจ่มใส'};
+  if(code<=2) return{icon:'⛅',desc:'มีเมฆบางส่วน'};
+  if(code===3) return{icon:'☁️',desc:'เมฆมาก'};
+  if(code<=49) return{icon:'🌫️',desc:'หมอก'};
+  if(code<=59) return{icon:'🌦️',desc:'ฝนปรอย'};
+  if(code<=69) return{icon:'🌧️',desc:'ฝนตก'};
+  if(code<=79) return{icon:'🌨️',desc:'หิมะ'};
+  if(code<=82) return{icon:'🌦️',desc:'ฝนฟ้าคะนอง'};
+  if(code<=99) return{icon:'⛈️',desc:'พายุฝนฟ้าคะนอง'};
+  return{icon:'🌡️',desc:'ไม่ทราบ'};
+}
+
+function wxWindDir(deg){
+  const dirs=['N','NE','E','SE','S','SW','W','NW'];
+  return dirs[Math.round(deg/45)%8];
+}
+
+async function fetchWeather(){
+  try{
+    const r=await fetch(WX_URL);
+    if(!r.ok) throw new Error();
+    const d=await r.json();
+    const c=d.current;
+    const wx=wxCode(c.weather_code);
+
+    document.getElementById('w-icon').textContent=wx.icon;
+    document.getElementById('w-temp').innerHTML=Math.round(c.temperature_2m)+'<span style="font-size:14px;font-weight:400"> °C</span>';
+    document.getElementById('w-desc').textContent=wx.desc;
+    document.getElementById('w-humidity').innerHTML=c.relative_humidity_2m+'<span style="font-size:11px;font-weight:400"> %</span>';
+    document.getElementById('w-wind').innerHTML=Math.round(c.wind_speed_10m)+'<span style="font-size:11px;font-weight:400"> km/h</span>';
+    document.getElementById('w-winddir').textContent='ทิศ '+wxWindDir(c.wind_direction_10m);
+    document.getElementById('w-rain').innerHTML=c.precipitation.toFixed(1)+'<span style="font-size:11px;font-weight:400"> mm</span>';
+    document.getElementById('w-vis').innerHTML=(c.visibility/1000).toFixed(1)+'<span style="font-size:11px;font-weight:400"> km</span>';
+    document.getElementById('w-updated').textContent='อัปเดต '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+
+    // hourly 24h from now
+    const now=new Date();
+    const nowH=now.getHours();
+    const times=d.hourly.time;
+    const temps=d.hourly.temperature_2m;
+    const pops=d.hourly.precipitation_probability;
+    const codes=d.hourly.weather_code;
+    const winds=d.hourly.wind_speed_10m;
+
+    let hourlyHTML='';
+    let count=0;
+    for(let i=0;i<times.length&&count<24;i++){
+      const t=new Date(times[i]);
+      if(t<new Date(now.getTime()-30*60000)) continue;
+      const hw=wxCode(codes[i]);
+      const isNow=Math.abs(t-now)<3600000&&count===0;
+      hourlyHTML+=`<div style="flex-shrink:0;text-align:center;padding:8px 10px;background:${isNow?'rgba(77,184,232,0.2)':'rgba(13,40,71,0.4)'};border:1px solid rgba(77,184,232,${isNow?'0.4':'0.1'});border-radius:10px;min-width:58px">
+        <div style="font-size:9px;color:var(--of);font-family:'Kanit',sans-serif;margin-bottom:3px">${isNow?'ตอนนี้':t.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})}</div>
+        <div style="font-size:20px;margin:2px 0">${hw.icon}</div>
+        <div style="font-size:12px;font-weight:600;font-family:'Kanit',sans-serif;color:var(--wh)">${Math.round(temps[i])}°</div>
+        <div style="font-size:9px;color:${(pops[i]||0)>50?'#4fc3f7':'var(--of)'}">💧${pops[i]||0}%</div>
+        <div style="font-size:9px;color:var(--of)">${Math.round(winds[i])}km</div>
+      </div>`;
+      count++;
+    }
+    document.getElementById('w-hourly').innerHTML=hourlyHTML||'<div style="color:var(--of);font-size:11px;padding:8px">ไม่มีข้อมูล</div>';
+  }catch(e){
+    document.getElementById('w-desc').textContent='โหลดไม่สำเร็จ — ตรวจสอบการเชื่อมต่อ';
+  }
+}
+const TIDE_EPOCH=new Date(Date.UTC(1900,0,1,0,0,0));
+const TIDE_C=[
+  {a:0.548,p:222.1,s:28.9841},{a:0.208,p:248.7,s:30.0000},{a:0.108,p:206.3,s:28.4397},
+  {a:0.321,p:178.4,s:15.0411},{a:0.258,p:148.2,s:13.9430},{a:0.035,p:110.5,s:57.9682},
+  {a:0.028,p:135.0,s:58.9841},{a:0.058,p:250.0,s:30.0821},{a:0.102,p:176.0,s:14.9589},
+  {a:0.041,p:130.0,s:13.3987},{a:0.017,p:20.0,s:1.0980},{a:0.011,p:15.0,s:0.5444}
+];
+const TIDE_MSL=1.15;
+const D2R=Math.PI/180;
+
+function tideH(d){
+  const t=(d-TIDE_EPOCH)/3600000;
+  return TIDE_MSL+TIDE_C.reduce((s,c)=>s+c.a*Math.cos((c.s*t-c.p)*D2R),0);
+}
+
+function tideFmt(d){return d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});}
+
+function tideGetEvents(from,n){
+  const ev=[];
+  for(let i=1;i<601&&ev.length<n;i++){
+    const t=new Date(from.getTime()+i*3*60000);
+    const p=tideH(new Date(t.getTime()-3*60000)),c=tideH(t),nx=tideH(new Date(t.getTime()+3*60000));
+    if(c>p&&c>nx) ev.push({t,h:c,type:'HI'});
+    else if(c<p&&c<nx) ev.push({t,h:c,type:'LO'});
+  }
+  return ev;
+}
+
+function tideGetHiLoToday(){
+  const start=new Date();start.setHours(0,0,0,0);
+  const pts=Array.from({length:289},(_,i)=>{const t=new Date(start.getTime()+i*5*60000);return{t,h:tideH(t)};});
+  const ev=[];
+  for(let i=1;i<pts.length-1;i++){
+    const p=pts[i-1].h,c=pts[i].h,n=pts[i+1].h;
+    if(c>p&&c>n) ev.push({t:pts[i].t,h:c,type:'HI'});
+    else if(c<p&&c<n) ev.push({t:pts[i].t,h:c,type:'LO'});
+  }
+  return ev;
+}
+
+let tideChart=null;
+function tideDrawChart(){
+  const now=new Date();
+  const start=new Date(now.getTime()-6*3600000);
+  const labels=[],heights=[];
+  for(let i=0;i<=288;i++){
+    const t=new Date(start.getTime()+i*5*60000);
+    labels.push(tideFmt(t));
+    heights.push(parseFloat(tideH(t).toFixed(2)));
+  }
+  const ctx=document.getElementById('tideChartMain').getContext('2d');
+  if(tideChart) tideChart.destroy();
+  const dark=matchMedia('(prefers-color-scheme:dark)').matches;
+  const gc=dark?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.07)';
+  const tc=dark?'#aaa':'#888';
+  const nowLine={id:'tideNow',afterDraw(ch){
+    const x=ch.scales.x.getPixelForValue(72);
+    const{top,bottom}=ch.chartArea;const c2=ch.ctx;
+    c2.save();c2.strokeStyle='#00d4aa';c2.lineWidth=1.5;c2.setLineDash([4,3]);
+    c2.beginPath();c2.moveTo(x,top);c2.lineTo(x,bottom);c2.stroke();
+    c2.fillStyle='#00d4aa';c2.font='10px sans-serif';c2.fillText('ตอนนี้',x+4,top+13);c2.restore();
+  }};
+  tideChart=new Chart(ctx,{type:'line',data:{labels,datasets:[{data:heights,borderColor:'#4db8e8',borderWidth:2,pointRadius:0,fill:true,backgroundColor:dark?'rgba(77,184,232,0.12)':'rgba(77,184,232,0.1)',tension:0.4}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:c=>c[0].label,label:c=>' ระดับน้ำ '+c.raw+' ม.'}}},
+  scales:{x:{ticks:{color:tc,font:{size:9},maxTicksLimit:10,autoSkip:true},grid:{color:gc}},y:{ticks:{color:tc,font:{size:9},callback:v=>v.toFixed(1)+' ม.'},grid:{color:gc}}}},plugins:[nowLine]});
+}
+
+function tideUpdate(){
+  const now=new Date();
+  const curH=tideH(now);
+  const prev=tideH(new Date(now.getTime()-10*60000));
+  const rising=curH>prev;
+  document.getElementById('t-curH').innerHTML=curH.toFixed(2)+' <span style="font-size:12px;font-weight:400;color:var(--of)">ม.</span>';
+  const pill=rising
+    ?'<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:500;background:rgba(0,212,170,0.15);color:#00d4aa;border:1px solid rgba(0,212,170,0.3)">▲ น้ำขึ้น</span>'
+    :'<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:500;background:rgba(255,107,107,0.15);color:#f44336;border:1px solid rgba(244,67,54,0.3)">▼ น้ำลง</span>';
+  document.getElementById('t-curStatus').innerHTML=pill;
+
+  const ev=tideGetEvents(now,4);
+  const hi=ev.find(e=>e.type==='HI');
+  const lo=ev.find(e=>e.type==='LO');
+  if(hi){document.getElementById('t-hiVal').innerHTML=hi.h.toFixed(2)+' <span style="font-size:12px;font-weight:400;color:var(--of)">ม.</span>';document.getElementById('t-hiTime').textContent=tideFmt(hi.t);}
+  if(lo){document.getElementById('t-loVal').innerHTML=lo.h.toFixed(2)+' <span style="font-size:12px;font-weight:400;color:var(--of)">ม.</span>';document.getElementById('t-loTime').textContent=tideFmt(lo.t);}
+  const next=ev[0];
+  if(next){
+    const dm=next.t-now;
+    const dh=Math.floor(dm/3600000),dm2=Math.floor((dm%3600000)/60000);
+    document.getElementById('t-countdown').textContent=dh+'ชม. '+dm2+'น.';
+    document.getElementById('t-countdownLabel').innerHTML=next.type==='HI'
+      ?'<span style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(79,195,247,0.15);color:#4fc3f7;border:1px solid rgba(79,195,247,0.3)">▲ น้ำขึ้นสูงสุด</span>'
+      :'<span style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(255,179,0,0.15);color:#ffb300;border:1px solid rgba(255,179,0,0.3)">▼ น้ำลงต่ำสุด</span>';
+  }
+
+  const hilo=tideGetHiLoToday();
+  document.getElementById('t-hiloGrid').innerHTML=hilo.length===0
+    ?'<div style="color:var(--of);font-size:12px;padding:10px">ยังไม่มีข้อมูล</div>'
+    :hilo.map(e=>`
+      <div style="background:rgba(13,40,71,0.55);border:1px solid rgba(77,184,232,0.12);border-radius:13px;padding:12px;display:flex;align-items:center;gap:10px">
+        <span style="font-size:20px">${e.type==='HI'?'🌊':'🏝'}</span>
+        <div>
+          <div style="font-family:'Kanit',sans-serif;font-size:13px;font-weight:600;color:var(--wh)">${tideFmt(e.t)}</div>
+          <div style="font-size:11px;color:var(--of)">${e.h.toFixed(2)} ม.</div>
+          <span style="font-size:10px;padding:1px 7px;border-radius:10px;margin-top:3px;display:inline-block;${e.type==='HI'?'background:rgba(79,195,247,0.15);color:#4fc3f7;border:1px solid rgba(79,195,247,0.3)':'background:rgba(255,179,0,0.15);color:#ffb300;border:1px solid rgba(255,179,0,0.3)'}">${e.type==='HI'?'น้ำขึ้นสูงสุด':'น้ำลงต่ำสุด'}</span>
+        </div>
+      </div>`).join('');
+
+  tideDrawChart();
+}
+
+let tideInterval=null;
+</script>
+</body>
+</html>
