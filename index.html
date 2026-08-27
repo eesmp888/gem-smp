@@ -1581,7 +1581,8 @@ function initDrainTab(){
 }
 function renderDrainGrid(){
   const list=DRAIN_POINTS.filter(p=>!drainActiveFilter||p.pipes.some(pp=>pp.type===drainActiveFilter));
-  document.getElementById('drainCount').textContent=list.length+' / '+DRAIN_POINTS.length+' จุด';
+  const pipeCount=list.reduce((s,p)=>s+p.pipes.length,0);
+  document.getElementById('drainCount').textContent='ทั้งหมด '+pipeCount+' ท่อ '+list.length+' จุดสำรวจ';
   document.getElementById('drainGrid').innerHTML=list.map(p=>{
     const color=drainColor(p.pipes);
     const types=[...new Set(p.pipes.map(pp=>pp.type))];
