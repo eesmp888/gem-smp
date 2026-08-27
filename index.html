@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>SMP - ระบบติดตามสถานะเครื่องจักร</title>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -194,6 +195,35 @@ body{font-family:'Sarabun',sans-serif;background:var(--od);color:var(--wh);min-h
 ::-webkit-scrollbar{width:4px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:rgba(77,184,232,0.2);border-radius:3px}
+
+/* ===== DRAINAGE POINTS TAB ===== */
+.drain-legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.drain-legend-item{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--tl);font-family:'Kanit',sans-serif}
+.drain-swatch{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.drain-map-wrap{border-radius:16px;overflow:hidden;border:1px solid rgba(77,184,232,0.15);margin-bottom:16px;height:340px}
+#drainMap{width:100%;height:100%;background:#0d2847}
+.leaflet-popup-content-wrapper{background:#0d2847;color:#fff;border:1px solid rgba(77,184,232,0.35);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,0.5)}
+.leaflet-popup-tip{background:#0d2847}
+.leaflet-popup-content{margin:10px 12px;font-family:'Sarabun',sans-serif}
+.leaflet-popup-close-button{color:var(--of)!important}
+.drain-popup{width:210px}
+.drain-popup img{width:100%;height:120px;object-fit:cover;border-radius:6px;margin-bottom:7px;cursor:zoom-in;border:1px solid rgba(77,184,232,0.2)}
+.drain-popup h4{font-family:'Kanit',sans-serif;font-size:13px;color:#fff;margin:0 0 6px;font-weight:600}
+.drain-pipe-row{font-size:11px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,0.1)}
+.drain-pipe-row:last-child{border-bottom:none}
+.drain-pipe-row .tpill{padding:1px 7px;border-radius:8px;font-size:9px;color:#0a1628;font-weight:600;white-space:nowrap}
+.drain-popup .dcoord{font-size:9px;color:rgba(202,240,248,0.5);margin-top:7px;font-family:'Kanit',sans-serif}
+.drain-card{background:rgba(13,40,71,0.55);border:1px solid rgba(77,184,232,0.12);border-radius:13px;overflow:hidden;cursor:pointer;transition:all 0.3s}
+.drain-card:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(0,0,0,0.3);border-color:rgba(77,184,232,0.3)}
+.drain-thumb{width:100%;height:110px;object-fit:cover;display:block;background:rgba(255,255,255,0.03)}
+.drain-card-body{padding:10px 12px}
+.drain-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.drain-num{font-family:'Kanit',sans-serif;font-weight:700;font-size:12px;color:#0a1628;padding:2px 9px;border-radius:10px}
+.drain-tags{display:flex;gap:4px;flex-wrap:wrap}
+.drain-tag{font-size:9px;padding:2px 7px;border-radius:8px;color:#0a1628;font-family:'Kanit',sans-serif;font-weight:600}
+.drain-coord{font-size:9px;color:rgba(202,240,248,0.4);margin-top:6px;font-family:'Kanit',sans-serif}
+.drain-lightbox{cursor:zoom-out}
+.drain-lightbox img{max-width:92vw;max-height:88vh;border-radius:8px;border:2px solid rgba(77,184,232,0.4)}
 </style>
 </head>
 <body>
@@ -230,6 +260,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--od);color:var(--wh);min-h
   <button class="nav-tab" onclick="showPage('fire',this)">🧯 ถังดับเพลิง</button>
   <button class="nav-tab" onclick="showPage('sor',this)">✨ 6ส.</button>
   <button class="nav-tab" onclick="showPage('history',this)">🕐 ประวัติสถานะ</button>
+  <button class="nav-tab" onclick="showPage('drain',this)">📍 จุดปล่อยน้ำทิ้ง</button>
 </nav>
 <div class="sync-bar">
   <div class="sync-info"><div class="sync-dot" id="syncDot"></div><span id="syncText" style="color:var(--tl)">กำลังเชื่อมต่อ...</span></div>
@@ -476,6 +507,24 @@ body{font-family:'Sarabun',sans-serif;background:var(--od);color:var(--wh);min-h
   </div>
 </div>
 
+<!-- DRAIN PAGE -->
+<div class="page" id="page-drain">
+  <div class="feature-page">
+    <div class="page-header">
+      <div class="page-title">📍 จุดปล่อยน้ำทิ้ง</div>
+      <div class="page-subtitle">สำรวจจุดปล่อยน้ำทิ้งริมคลองบางโปรง · <span id="drainCount"></span></div>
+    </div>
+    <div class="drain-legend" id="drainLegend"></div>
+    <div class="location-nav" id="drainFilters"></div>
+    <div class="drain-map-wrap"><div id="drainMap"></div></div>
+    <div class="ext-grid" id="drainGrid"></div>
+  </div>
+</div>
+
+<div class="modal-overlay drain-lightbox" id="drainLightbox" onclick="this.classList.remove('open')">
+  <img id="drainLightboxImg" src="" alt="">
+</div>
+
 <!-- Plan PIN Modal -->
 <!-- HISTORY PAGE -->
 <div class="page" id="page-history">
@@ -571,6 +620,7 @@ body{font-family:'Sarabun',sans-serif;background:var(--od);color:var(--wh);min-h
 <div class="toast" id="toast"><span id="toastIcon">✅</span> <span id="toastMsg"></span></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
 const BIN_ID='69fd84cfc0954111d8f30210';
 const API_KEY='$2a$10$XmlQj8.0TPaBCUs3JBV.D.dcZZU/md1n3ZZNbX6dX.7DmOinPXQi6';
@@ -677,6 +727,7 @@ function showPage(id,btn){
   if(id==='sor')renderSor();
   if(id==='water')renderWQ();
   if(id==='history')renderHistory();
+  if(id==='drain')initDrainTab();
   if(id==='tide'){
     tideUpdate();fetchWeather();
     if(!tideInterval)tideInterval=setInterval(()=>{tideUpdate();fetchWeather();},60000);
@@ -1376,6 +1427,188 @@ function tideUpdate(){
 }
 
 let tideInterval=null;
+
+/* ===== DRAINAGE POINTS MODULE ===== */
+const DRAIN_POINTS = [
+  {label:'1',lat:13.297083333,lng:100.932555556,dms:'13°17\'49.5"N 100°55\'57.2"E',pipes:[{type:'ท่อคอนกรีต',size:'60 cm : 3 ท่อ'},{type:'ท่อคอนกรีต',size:'40 cm : 1 ท่อ'},{type:'ท่อคอนกรีต',size:'1.20 cm : 1 ท่อ'}]},
+  {label:'2',lat:13.297083333,lng:100.931916667,dms:'13°17\'49.5"N 100°55\'54.9"E',pipes:[{type:'ท่อคอนกรีต',size:'40 cm : 1 ท่อ'}]},
+  {label:'3',lat:13.297361111,lng:100.931361111,dms:'13°17\'50.5"N 100°55\'52.9"E',pipes:[{type:'ท่อคอนกรีต',size:'40 cm : 1 ท่อ'}]},
+  {label:'4',lat:13.297416667,lng:100.931138889,dms:'13°17\'50.7"N 100°55\'52.1"E',pipes:[{type:'ท่อคอนกรีต',size:'1.50 m : 1 ท่อ'}]},
+  {label:'5',lat:13.297166667,lng:100.932805556,dms:'13°17\'49.8"N 100°55\'58.1"E',pipes:[{type:'ท่อคอนกรีต',size:'40 cm : 1 ท่อ'}]},
+  {label:'6',lat:13.296805556,lng:100.933388889,dms:'13°17\'48.5"N 100°56\'00.2"E',pipes:[{type:'ท่อพีวีซี',size:'3 นิ้ว : 1 ท่อ'},{type:'ท่อพีวีซี',size:'2 นิ้ว : 2 ท่อ'}]},
+  {label:'7',lat:13.296750000,lng:100.933416667,dms:'13°17\'48.3"N 100°56\'00.3"E',pipes:[{type:'ท่อพีวีซี',size:'6 นิ้ว : 1 ท่อ'}]},
+  {label:'8',lat:13.296694444,lng:100.933500000,dms:'13°17\'48.1"N 100°56\'00.6"E',pipes:[{type:'ท่อพีวีซี',size:'2 นิ้ว : 1 ท่อ'},{type:'ท่อพีวีซี',size:'3 นิ้ว : 1 ท่อ'}]},
+  {label:'9',lat:13.296555556,lng:100.933527778,dms:'13°17\'47.6"N 100°56\'00.7"E',pipes:[{type:'ท่อพีวีซี',size:'1 นิ้ว : 1 ท่อ'}]},
+  {label:'10',lat:13.296194444,lng:100.933583333,dms:'13°17\'46.3"N 100°56\'00.9"E',pipes:[{type:'ท่อคอนกรีต',size:'40 cm : 1 ท่อ'}]},
+  {label:'11',lat:13.296111111,lng:100.933694444,dms:'13°17\'46.0"N 100°56\'01.3"E',pipes:[{type:'ท่อคอนกรีต',size:'1.20 m : 1 ท่อ'}]},
+  {label:'12',lat:13.296166667,lng:100.933861111,dms:'13°17\'46.2"N 100°56\'01.9"E',pipes:[{type:'ท่อพีวีซี',size:'1 นิ้ว : 1 ท่อ'}]},
+  {label:'13',lat:13.296194444,lng:100.934000000,dms:'13°17\'46.3"N 100°56\'02.4"E',pipes:[{type:'ท่อพีวีซี',size:'2 นิ้ว : 1 ท่อ'}]},
+  {label:'14',lat:13.296194444,lng:100.934000000,dms:'13°17\'46.3"N 100°56\'02.4"E',pipes:[{type:'ท่อรางน้ำฝนพีวีซี',size:'3 นิ้ว : 2 ท่อ'}]},
+  {label:'15',lat:13.296222222,lng:100.934916667,dms:'13°17\'46.4"N 100°56\'05.7"E',pipes:[{type:'ท่อคอนกรีต',size:'40 cm : 1 ท่อ'}]},
+  {label:'16',lat:13.296166667,lng:100.934916667,dms:'13°17\'46.2"N 100°56\'05.7"E',pipes:[{type:'ท่อคอนกรีต',size:'40 cm : 1 ท่อ'}]},
+  {label:'17',lat:13.295638889,lng:100.936083333,dms:'13°17\'44.3"N 100°56\'09.9"E',pipes:[{type:'ท่อคอนกรีต',size:'40 cm : 1 ท่อ'}]},
+  {label:'18',lat:13.295611111,lng:100.936083333,dms:'13°17\'44.2"N 100°56\'09.9"E',pipes:[{type:'ท่อคอนกรีต',size:'1.20 m : 1 ท่อ'}]},
+  {label:'19',lat:13.295277778,lng:100.936472222,dms:'13°17\'43.0"N 100°56\'11.3"E',pipes:[{type:'ท่อคอนกรีต',size:'1 m : 1 ท่อ'}]},
+  {label:'20',lat:13.295138889,lng:100.936611111,dms:'13°17\'42.5"N 100°56\'11.8"E',pipes:[{type:'ท่อคอนกรีต',size:'1.50 m : 1 ท่อ'}]},
+  {label:'21',lat:13.295166667,lng:100.936805556,dms:'13°17\'42.6"N 100°56\'12.5"E',pipes:[{type:'ท่อคอนกรีต',size:'30 cm : 1 ท่อ'}]},
+  {label:'22',lat:13.295222222,lng:100.936805556,dms:'13°17\'42.8"N 100°56\'12.5"E',pipes:[{type:'ท่อคอนกรีต',size:'1.20 m : 1 ท่อ'}]},
+  {label:'23',lat:13.295111111,lng:100.936944444,dms:'13°17\'42.4"N 100°56\'13.0"E',pipes:[{type:'ท่อพีวีซี',size:'3 นิ้ว : 2 ท่อ'},{type:'ท่อพีวีซี',size:'2 นิ้ว : 3 ท่อ'},{type:'ท่อพีวีซี',size:'1.5 นิ้ว : 1 ท่อ'}]},
+  {label:'24',lat:13.295111111,lng:100.936944444,dms:'13°17\'42.4"N 100°56\'13.0"E',pipes:[{type:'ท่อรางน้ำฝนพีวีซี',size:'4 นิ้ว : 1 ท่อ'}]},
+  {label:'25',lat:13.295055556,lng:100.936972222,dms:'13°17\'42.2"N 100°56\'13.1"E',pipes:[{type:'ท่อคอนกรีต',size:'40 cm : 1 ท่อ'}]},
+  {label:'26',lat:13.295055556,lng:100.936972222,dms:'13°17\'42.2"N 100°56\'13.1"E',pipes:[{type:'ท่อพีวีซี',size:'1 นิ้ว : 1 ท่อ'}]},
+  {label:'27',lat:13.294972222,lng:100.937111111,dms:'13°17\'41.9"N 100°56\'13.6"E',pipes:[{type:'ท่อพีวีซี',size:'3 นิ้ว : 2 ท่อ'},{type:'ท่อพีวีซี',size:'2 นิ้ว : 2 ท่อ'},{type:'ท่อพีวีซี',size:'1 นิ้ว : 1 ท่อ'},{type:'ท่อพีวีซี',size:'1.5 นิ้ว : 1 ท่อ'}]},
+  {label:'28',lat:13.294888889,lng:100.937166667,dms:'13°17\'41.6"N 100°56\'13.8"E',pipes:[{type:'ท่อพีวีซี',size:'4 นิ้ว : 2 ท่อ'}]},
+  {label:'29',lat:13.294888889,lng:100.937166667,dms:'13°17\'41.6"N 100°56\'13.8"E',pipes:[{type:'ท่อพีวีซี (ท่อบน)',size:'2 นิ้ว : 1 ท่อ'}]},
+  {label:'30',lat:13.294750000,lng:100.937166667,dms:'13°17\'41.1"N 100°56\'13.8"E',pipes:[{type:'ท่อพีวีซี',size:'2 นิ้ว : 3 ท่อ'},{type:'ท่อพีวีซี',size:'1.5 นิ้ว : 2 ท่อ'}]},
+  {label:'31',lat:13.294666667,lng:100.937277778,dms:'13°17\'40.8"N 100°56\'14.2"E',pipes:[{type:'ท่อพีวีซี',size:'2 นิ้ว : 1 ท่อ'}]},
+  {label:'32',lat:13.294527778,lng:100.937250000,dms:'13°17\'40.3"N 100°56\'14.1"E',pipes:[{type:'ท่อพีวีซี',size:'2 นิ้ว : 1 ท่อ'}]},
+  {label:'33',lat:13.294472222,lng:100.937305556,dms:'13°17\'40.1"N 100°56\'14.3"E',pipes:[{type:'ท่อพีวีซี',size:'1.5 นิ้ว : 1 ท่อ'}]},
+  {label:'34',lat:13.294472222,lng:100.937305556,dms:'13°17\'40.1"N 100°56\'14.3"E',pipes:[{type:'ท่อพีวีซี',size:'4 นิ้ว : 1 ท่อ'},{type:'ท่อพีวีซี',size:'3 นิ้ว : 1 ท่อ'},{type:'ท่อพีวีซี',size:'1.5 นิ้ว : 2 ท่อ'},{type:'ท่อพีวีซี',size:'1 นิ้ว : 1 ท่อ'}]},
+  {label:'35',lat:13.294305556,lng:100.937388889,dms:'13°17\'39.5"N 100°56\'14.6"E',pipes:[{type:'ท่อพีวีซี',size:'3 นิ้ว : 1 ท่อ'}]},
+  {label:'36',lat:13.294194444,lng:100.937361111,dms:'13°17\'39.1"N 100°56\'14.5"E',pipes:[{type:'ท่อพีวีซี',size:'4 นิ้ว : 1 ท่อ'},{type:'ท่อคอนกรีต',size:'60 cm : 1 ท่อ'}]},
+  {label:'37',lat:13.294027778,lng:100.937500000,dms:'13°17\'38.5"N 100°56\'15.0"E',pipes:[{type:'ท่อพีวีซี',size:'2 นิ้ว : 1 ท่อ'},{type:'ท่อพีวีซี',size:'1.5 นิ้ว : 1 ท่อ'},{type:'ท่อคอนกรีต',size:'30 cm : 1 ท่อ'}]},
+  {label:'38',lat:13.293916667,lng:100.937472222,dms:'13°17\'38.1"N 100°56\'14.9"E',pipes:[{type:'ท่อคอนกรีต',size:'1 m : 1 ท่อ'}]},
+  {label:'39',lat:13.293611111,lng:100.937472222,dms:'13°17\'37.0"N 100°56\'14.9"E',pipes:[{type:'ท่อพีวีซี',size:'6 นิ้ว : 1 ท่อ'}]},
+  {label:'40',lat:13.293611111,lng:100.937472222,dms:'13°17\'37.0"N 100°56\'14.9"E',pipes:[{type:'ท่อคอนกรีต',size:'40 cm : 1 ท่อ'}]},
+  {label:'41',lat:13.293555556,lng:100.937472222,dms:'13°17\'36.8"N 100°56\'14.9"E',pipes:[{type:'ท่อพีวีซี',size:'4 นิ้ว : 1 ท่อ'},{type:'ท่อพีวีซี',size:'3 นิ้ว : 1 ท่อ'}]},
+  {label:'42',lat:13.293194444,lng:100.937472222,dms:'13°17\'35.5"N 100°56\'14.9"E',pipes:[{type:'ท่อพีวีซี',size:'4 นิ้ว : 1 ท่อ'},{type:'ท่อพีวีซี',size:'8 นิ้ว : 1 ท่อ'}]},
+  {label:'43',lat:13.293194444,lng:100.937472222,dms:'13°17\'35.5"N 100°56\'14.9"E',pipes:[{type:'ท่อคอนกรีต',size:'30 cm : 1 ท่อ'}]},
+  {label:'44',lat:13.293166667,lng:100.937416667,dms:'13°17\'35.4"N 100°56\'14.7"E',pipes:[{type:'ท่อพีวีซี',size:'4 นิ้ว : 1 ท่อ'}]},
+  {label:'45',lat:13.293027778,lng:100.937527778,dms:'13°17\'34.9"N 100°56\'15.1"E',pipes:[{type:'ท่อคอนกรีต',size:'30 cm : 2 ท่อ'}]},
+  {label:'46',lat:13.292694444,lng:100.937777778,dms:'13°17\'33.7"N 100°56\'16.0"E',pipes:[{type:'ท่อพีวีซี',size:'3 นิ้ว : 1 ท่อ'},{type:'ท่อพีวีซี',size:'2 นิ้ว : 1 ท่อ'}]},
+  {label:'47',lat:13.292694444,lng:100.937777778,dms:'13°17\'33.7"N 100°56\'16.0"E',pipes:[{type:'ท่อพีวีซี',size:'4 นิ้ว : 1 ท่อ'}]},
+  {label:'48',lat:13.292472222,lng:100.937916667,dms:'13°17\'32.9"N 100°56\'16.5"E',pipes:[{type:'ท่อคอนกรีต',size:'30 cm : 1 ท่อ'}]},
+  {label:'49',lat:13.292472222,lng:100.937916667,dms:'13°17\'32.9"N 100°56\'16.5"E',pipes:[{type:'ท่อพีวีซี',size:'6 นิ้ว : 1 ท่อ'}]},
+  {label:'50',lat:13.292222222,lng:100.937833333,dms:'13°17\'32.0"N 100°56\'16.2"E',pipes:[{type:'ท่อคอนกรีต',size:'30 cm : 1 ท่อ'}]},
+  {label:'51',lat:13.292027778,lng:100.937805556,dms:'13°17\'31.3"N 100°56\'16.1"E',pipes:[{type:'ท่อHDPE',size:'6 นิ้ว : 1 ท่อ'}]},
+  {label:'52',lat:13.292138889,lng:100.937861111,dms:'13°17\'31.7"N 100°56\'16.3"E',pipes:[{type:'ท่อพีวีซี',size:'3 นิ้ว : 1 ท่อ'}]},
+  {label:'53',lat:13.291888889,lng:100.937944444,dms:'13°17\'30.8"N 100°56\'16.6"E',pipes:[{type:'ท่อพีวีซี',size:'1.5 นิ้ว : 1 ท่อ'}]},
+  {label:'54',lat:13.291888889,lng:100.937944444,dms:'13°17\'30.8"N 100°56\'16.6"E',pipes:[{type:'ท่อพีวีซี',size:'8 นิ้ว : 1 ท่อ'}]},
+  {label:'55',lat:13.291805556,lng:100.937972222,dms:'13°17\'30.5"N 100°56\'16.7"E',pipes:[{type:'ท่อคอนกรีต',size:'30 cm : 1 ท่อ'}]},
+  {label:'56',lat:13.291805556,lng:100.937972222,dms:'13°17\'30.5"N 100°56\'16.7"E',pipes:[{type:'ท่อคอนกรีต',size:'1 m : 1 ท่อ'}]},
+];
+
+const PIPE_COLORS = {
+  'ท่อคอนกรีต': '#9aa5ad',
+  'ท่อพีวีซี': '#4fc3f7',
+  'ท่อพีวีซี (ท่อบน)': '#7dd3fc',
+  'ท่อรางน้ำฝนพีวีซี': '#26c6da',
+  'ท่อHDPE': '#ffb300',
+};
+const PIPE_SHORT = {
+  'ท่อคอนกรีต': 'คอนกรีต',
+  'ท่อพีวีซี': 'พีวีซี',
+  'ท่อพีวีซี (ท่อบน)': 'พีวีซี(บน)',
+  'ท่อรางน้ำฝนพีวีซี': 'รางน้ำฝน',
+  'ท่อHDPE': 'HDPE',
+};
+const DRAIN_MIXED_COLOR = '#5b6b78';
+
+let drainMap=null, drainMarkers={}, drainActiveFilter=null;
+
+function drainDominant(pipes){
+  const counts={};
+  pipes.forEach(pp=>{counts[pp.type]=(counts[pp.type]||0)+1;});
+  const distinct=Object.keys(counts);
+  let best=pipes[0].type,bestC=0;
+  Object.entries(counts).forEach(([t,c])=>{if(c>bestC){best=t;bestC=c;}});
+  return {type:best,mixed:distinct.length>1};
+}
+function drainColor(pipes){
+  const {type,mixed}=drainDominant(pipes);
+  return mixed?DRAIN_MIXED_COLOR:(PIPE_COLORS[type]||DRAIN_MIXED_COLOR);
+}
+function renderDrainLegend(){
+  document.getElementById('drainLegend').innerHTML=Object.entries(PIPE_COLORS).map(([t,c])=>
+    `<div class="drain-legend-item"><span class="drain-swatch" style="background:${c}"></span>${PIPE_SHORT[t]}</div>`
+  ).join('')+`<div class="drain-legend-item"><span class="drain-swatch" style="background:${DRAIN_MIXED_COLOR}"></span>หลายประเภท</div>`;
+}
+function renderDrainFilters(){
+  const types=Object.keys(PIPE_COLORS);
+  let html=`<button class="loc-tab ${!drainActiveFilter?'active':''}" onclick="setDrainFilter(null)">🌊 ทั้งหมด</button>`;
+  html+=types.map(t=>{
+    const active=drainActiveFilter===t;
+    const style=active?`background:${PIPE_COLORS[t]};border-color:transparent;color:#0a1628`:`border-color:${PIPE_COLORS[t]}55;color:${PIPE_COLORS[t]}`;
+    return `<button class="loc-tab" style="${style}" onclick="setDrainFilter('${t}')">${PIPE_SHORT[t]}</button>`;
+  }).join('');
+  document.getElementById('drainFilters').innerHTML=html;
+}
+function setDrainFilter(t){
+  drainActiveFilter=t;
+  renderDrainFilters();
+  renderDrainGrid();
+  applyDrainMapFilter();
+}
+function applyDrainMapFilter(){
+  if(!drainMap)return;
+  DRAIN_POINTS.forEach(p=>{
+    const types=[...new Set(p.pipes.map(pp=>pp.type))];
+    const show=!drainActiveFilter||types.includes(drainActiveFilter);
+    const m=drainMarkers[p.label];
+    if(!m)return;
+    if(show){if(!drainMap.hasLayer(m))drainMap.addLayer(m);}
+    else{if(drainMap.hasLayer(m))drainMap.removeLayer(m);}
+  });
+}
+function drainPopupHtml(p){
+  const rows=p.pipes.map(pp=>`<div class="drain-pipe-row"><span class="tpill" style="background:${PIPE_COLORS[pp.type]||'#9aa5ad'}">${PIPE_SHORT[pp.type]||pp.type}</span><span>${pp.size}</span></div>`).join('');
+  const src=`drainage-photos/${p.label}.jpg`;
+  return `<div class="drain-popup"><img src="${src}" onclick="openDrainLightbox('${src}')"><h4>จุดที่ ${p.label}</h4>${rows}<div class="dcoord">${p.dms}</div></div>`;
+}
+function initDrainTab(){
+  renderDrainLegend();
+  renderDrainFilters();
+  renderDrainGrid();
+  if(!drainMap){
+    drainMap=L.map('drainMap',{zoomControl:true}).setView([DRAIN_POINTS[0].lat,DRAIN_POINTS[0].lng],16);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,attribution:'&copy; OpenStreetMap contributors'}).addTo(drainMap);
+    DRAIN_POINTS.forEach(p=>{
+      const color=drainColor(p.pipes);
+      const icon=L.divIcon({
+        className:'',
+        html:`<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${color};border:2px solid #0a1628;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,0.4)"><span style="transform:rotate(45deg);font-family:'Kanit',sans-serif;font-weight:700;font-size:9px;color:#0a1628">${p.label}</span></div>`,
+        iconSize:[22,22],iconAnchor:[11,22],popupAnchor:[0,-20]
+      });
+      const marker=L.marker([p.lat,p.lng],{icon}).addTo(drainMap);
+      marker.bindPopup(drainPopupHtml(p));
+      drainMarkers[p.label]=marker;
+    });
+    const bounds=L.latLngBounds(DRAIN_POINTS.map(p=>[p.lat,p.lng]));
+    drainMap.fitBounds(bounds,{padding:[30,30],maxZoom:18});
+  }else{
+    setTimeout(()=>drainMap.invalidateSize(),80);
+  }
+}
+function renderDrainGrid(){
+  const list=DRAIN_POINTS.filter(p=>!drainActiveFilter||p.pipes.some(pp=>pp.type===drainActiveFilter));
+  document.getElementById('drainCount').textContent=list.length+' / '+DRAIN_POINTS.length+' จุด';
+  document.getElementById('drainGrid').innerHTML=list.map(p=>{
+    const color=drainColor(p.pipes);
+    const types=[...new Set(p.pipes.map(pp=>pp.type))];
+    const tags=types.map(t=>`<span class="drain-tag" style="background:${PIPE_COLORS[t]||'#9aa5ad'}">${PIPE_SHORT[t]||t}</span>`).join('');
+    return `<div class="drain-card" onclick="focusDrainPoint('${p.label}')">
+      <img class="drain-thumb" src="drainage-photos/${p.label}.jpg" loading="lazy" alt="จุดที่ ${p.label}">
+      <div class="drain-card-body">
+        <div class="drain-card-top"><span class="drain-num" style="background:${color}">#${p.label}</span></div>
+        <div class="drain-tags">${tags}</div>
+        <div class="drain-coord">${p.dms}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function focusDrainPoint(label){
+  const p=DRAIN_POINTS.find(x=>x.label===label);if(!p)return;
+  document.getElementById('drainMap').scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(()=>{
+    drainMap.flyTo([p.lat,p.lng],18,{duration:0.6});
+    drainMarkers[label].openPopup();
+  },300);
+}
+function openDrainLightbox(src){
+  document.getElementById('drainLightboxImg').src=src;
+  document.getElementById('drainLightbox').classList.add('open');
+}
+
 </script>
 </body>
 </html>
