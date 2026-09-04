@@ -196,11 +196,26 @@ body{font-family:'Sarabun',sans-serif;background:var(--od);color:var(--wh);min-h
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:rgba(77,184,232,0.2);border-radius:3px}
 
-/* ===== DRAINAGE POINTS TAB ===== */
-.drain-legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.drain-legend-item{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--tl);font-family:'Kanit',sans-serif}
-.drain-swatch{width:10px;height:10px;border-radius:50%;flex-shrink:0}
-.drain-map-wrap{border-radius:16px;overflow:hidden;border:1px solid rgba(77,184,232,0.15);margin-bottom:16px;height:340px}
+/* ===== DRAINAGE POINTS TAB (v2: list-first + map toggle) ===== */
+.drain-viewtoggle{display:flex;gap:3px;background:rgba(13,40,71,0.6);border:1px solid rgba(77,184,232,0.15);border-radius:20px;padding:3px;margin-bottom:12px}
+.drain-viewtoggle button{flex:1;border:none;background:none;color:var(--of);font-family:'Kanit',sans-serif;font-size:12.5px;font-weight:500;padding:8px 0;border-radius:16px;cursor:pointer;transition:all 0.2s}
+.drain-viewtoggle button.active{background:linear-gradient(135deg,var(--ol),var(--teal));color:#fff}
+.drain-toolbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.drain-search{flex:1;min-width:140px;background:rgba(13,40,71,0.6);border:1px solid rgba(77,184,232,0.2);border-radius:20px;padding:8px 14px;font-family:'Sarabun',sans-serif;font-size:12px;color:#fff;outline:none}
+.drain-search::placeholder{color:rgba(202,240,248,0.35)}
+.drain-typeselect{background:rgba(13,40,71,0.6);border:1px solid rgba(77,184,232,0.2);border-radius:20px;padding:8px 14px;font-family:'Kanit',sans-serif;font-size:12px;color:var(--of);outline:none;cursor:pointer}
+.drain-typeselect option{background:#0d2847;color:#fff}
+.drain-list-card{background:rgba(13,40,71,0.55);border:1px solid rgba(77,184,232,0.12);border-radius:14px;padding:10px;margin-bottom:9px;display:flex;gap:12px;align-items:center;transition:all 0.2s}
+.drain-list-card:hover{border-color:rgba(77,184,232,0.3)}
+.drain-list-thumb{width:58px;height:58px;border-radius:10px;object-fit:cover;flex-shrink:0;cursor:zoom-in}
+.drain-list-info{flex:1;min-width:0;cursor:pointer}
+.drain-list-num{font-family:'Kanit',sans-serif;font-weight:600;font-size:14px;margin-bottom:3px;display:flex;align-items:center;gap:6px}
+.drain-list-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.drain-list-desc{font-size:11.5px;color:var(--of)}
+.drain-list-coord{font-size:9.5px;color:rgba(202,240,248,0.4);margin-top:3px;font-family:'Kanit',sans-serif}
+.drain-list-pin{width:34px;height:34px;border-radius:50%;background:rgba(77,184,232,0.1);border:1px solid rgba(77,184,232,0.25);color:var(--of);display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;flex-shrink:0}
+.drain-empty{text-align:center;padding:40px 10px;color:var(--of);font-family:'Kanit',sans-serif;opacity:0.6;font-size:13px}
+.drain-map-wrap{border-radius:16px;overflow:hidden;border:1px solid rgba(77,184,232,0.15);height:420px}
 #drainMap{width:100%;height:100%;background:#0d2847}
 .leaflet-popup-content-wrapper{background:#0d2847;color:#fff;border:1px solid rgba(77,184,232,0.35);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,0.5)}
 .leaflet-popup-tip{background:#0d2847}
@@ -213,15 +228,6 @@ body{font-family:'Sarabun',sans-serif;background:var(--od);color:var(--wh);min-h
 .drain-pipe-row:last-child{border-bottom:none}
 .drain-pipe-row .tpill{padding:1px 7px;border-radius:8px;font-size:9px;color:#0a1628;font-weight:600;white-space:nowrap}
 .drain-popup .dcoord{font-size:9px;color:rgba(202,240,248,0.5);margin-top:7px;font-family:'Kanit',sans-serif}
-.drain-card{background:rgba(13,40,71,0.55);border:1px solid rgba(77,184,232,0.12);border-radius:13px;overflow:hidden;cursor:pointer;transition:all 0.3s}
-.drain-card:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(0,0,0,0.3);border-color:rgba(77,184,232,0.3)}
-.drain-thumb{width:100%;height:110px;object-fit:cover;display:block;background:rgba(255,255,255,0.03)}
-.drain-card-body{padding:10px 12px}
-.drain-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
-.drain-num{font-family:'Kanit',sans-serif;font-weight:700;font-size:12px;color:#0a1628;padding:2px 9px;border-radius:10px}
-.drain-tags{display:flex;gap:4px;flex-wrap:wrap}
-.drain-tag{font-size:9px;padding:2px 7px;border-radius:8px;color:#0a1628;font-family:'Kanit',sans-serif;font-weight:600}
-.drain-coord{font-size:9px;color:rgba(202,240,248,0.4);margin-top:6px;font-family:'Kanit',sans-serif}
 .drain-lightbox{cursor:zoom-out}
 .drain-lightbox img{max-width:92vw;max-height:88vh;border-radius:8px;border:2px solid rgba(77,184,232,0.4)}
 </style>
@@ -514,10 +520,22 @@ body{font-family:'Sarabun',sans-serif;background:var(--od);color:var(--wh);min-h
       <div class="page-title">📍 จุดปล่อยน้ำทิ้ง</div>
       <div class="page-subtitle">สำรวจจุดปล่อยน้ำทิ้งริมคลองบางโปรง · <span id="drainCount"></span></div>
     </div>
-    <div class="drain-legend" id="drainLegend"></div>
-    <div class="location-nav" id="drainFilters"></div>
-    <div class="drain-map-wrap"><div id="drainMap"></div></div>
-    <div class="ext-grid" id="drainGrid"></div>
+    <div class="drain-viewtoggle" id="drainViewToggle">
+      <button class="active" onclick="setDrainView('list')">📋 รายการ</button>
+      <button onclick="setDrainView('map')">🗺 แผนที่</button>
+    </div>
+    <div class="drain-toolbar">
+      <input type="text" class="drain-search" id="drainSearch" placeholder="🔍 ค้นหาเลขจุด..." oninput="renderDrainList()">
+      <select class="drain-typeselect" id="drainTypeSelect" onchange="onDrainFilterChange()">
+        <option value="">ทุกประเภทท่อ</option>
+      </select>
+    </div>
+    <div id="drainListView">
+      <div id="drainGrid"></div>
+    </div>
+    <div id="drainMapView" style="display:none">
+      <div class="drain-map-wrap"><div id="drainMap"></div></div>
+    </div>
   </div>
 </div>
 
@@ -1512,7 +1530,7 @@ const PIPE_SHORT = {
 };
 const DRAIN_MIXED_COLOR = '#5b6b78';
 
-let drainMap=null, drainMarkers={}, drainActiveFilter=null;
+let drainMap=null, drainMarkers={}, drainActiveFilter='', drainView='list', drainInited=false;
 
 function drainDominant(pipes){
   const counts={};
@@ -1526,36 +1544,30 @@ function drainColor(pipes){
   const {type,mixed}=drainDominant(pipes);
   return mixed?DRAIN_MIXED_COLOR:(PIPE_COLORS[type]||DRAIN_MIXED_COLOR);
 }
-function renderDrainLegend(){
-  document.getElementById('drainLegend').innerHTML=Object.entries(PIPE_COLORS).map(([t,c])=>
-    `<div class="drain-legend-item"><span class="drain-swatch" style="background:${c}"></span>${PIPE_SHORT[t]}</div>`
-  ).join('')+`<div class="drain-legend-item"><span class="drain-swatch" style="background:${DRAIN_MIXED_COLOR}"></span>หลายประเภท</div>`;
+function drainPipeSummary(pipes){
+  const distinct=[...new Set(pipes.map(p=>PIPE_SHORT[p.type]||p.type))];
+  return pipes.length+' ท่อ · '+distinct.join(', ');
 }
-function renderDrainFilters(){
-  const types=Object.keys(PIPE_COLORS);
-  let html=`<button class="loc-tab ${!drainActiveFilter?'active':''}" onclick="setDrainFilter(null)">🌊 ทั้งหมด</button>`;
-  html+=types.map(t=>{
-    const active=drainActiveFilter===t;
-    const style=active?`background:${PIPE_COLORS[t]};border-color:transparent;color:#0a1628`:`border-color:${PIPE_COLORS[t]}55;color:${PIPE_COLORS[t]}`;
-    return `<button class="loc-tab" style="${style}" onclick="setDrainFilter('${t}')">${PIPE_SHORT[t]}</button>`;
-  }).join('');
-  document.getElementById('drainFilters').innerHTML=html;
+function populateDrainTypeSelect(){
+  const sel=document.getElementById('drainTypeSelect');
+  if(sel.options.length>1)return;
+  Object.keys(PIPE_COLORS).forEach(t=>{
+    const opt=document.createElement('option');
+    opt.value=t;opt.textContent=PIPE_SHORT[t];
+    sel.appendChild(opt);
+  });
 }
-function setDrainFilter(t){
-  drainActiveFilter=t;
-  renderDrainFilters();
-  renderDrainGrid();
+function onDrainFilterChange(){
+  drainActiveFilter=document.getElementById('drainTypeSelect').value;
+  renderDrainList();
   applyDrainMapFilter();
 }
-function applyDrainMapFilter(){
-  if(!drainMap)return;
-  DRAIN_POINTS.forEach(p=>{
-    const types=[...new Set(p.pipes.map(pp=>pp.type))];
-    const show=!drainActiveFilter||types.includes(drainActiveFilter);
-    const m=drainMarkers[p.label];
-    if(!m)return;
-    if(show){if(!drainMap.hasLayer(m))drainMap.addLayer(m);}
-    else{if(drainMap.hasLayer(m))drainMap.removeLayer(m);}
+function getDrainFilteredPoints(){
+  const q=(document.getElementById('drainSearch').value||'').trim();
+  return DRAIN_POINTS.filter(p=>{
+    const matchesType=!drainActiveFilter||p.pipes.some(pp=>pp.type===drainActiveFilter);
+    const matchesSearch=!q||p.label.includes(q);
+    return matchesType&&matchesSearch;
   });
 }
 function drainPopupHtml(p){
@@ -1563,60 +1575,92 @@ function drainPopupHtml(p){
   const src=`drainage-photos/${p.label}.jpg`;
   return `<div class="drain-popup"><img src="${src}" onclick="openDrainLightbox('${src}')"><h4>จุดที่ ${p.label}</h4>${rows}<div class="dcoord">${p.dms}</div></div>`;
 }
-function initDrainTab(){
-  renderDrainLegend();
-  renderDrainFilters();
-  renderDrainGrid();
-  if(!drainMap){
-    drainMap=L.map('drainMap',{zoomControl:true}).setView([DRAIN_POINTS[0].lat,DRAIN_POINTS[0].lng],16);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,attribution:'&copy; OpenStreetMap contributors'}).addTo(drainMap);
-    DRAIN_POINTS.forEach(p=>{
-      const color=drainColor(p.pipes);
-      const icon=L.divIcon({
-        className:'',
-        html:`<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${color};border:2px solid #0a1628;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,0.4)"><span style="transform:rotate(45deg);font-family:'Kanit',sans-serif;font-weight:700;font-size:9px;color:#0a1628">${p.label}</span></div>`,
-        iconSize:[22,22],iconAnchor:[11,22],popupAnchor:[0,-20]
-      });
-      const marker=L.marker([p.lat,p.lng],{icon}).addTo(drainMap);
-      marker.bindPopup(drainPopupHtml(p));
-      drainMarkers[p.label]=marker;
-    });
-    const bounds=L.latLngBounds(DRAIN_POINTS.map(p=>[p.lat,p.lng]));
-    drainMap.fitBounds(bounds,{padding:[30,30],maxZoom:18});
-  }else{
-    setTimeout(()=>drainMap.invalidateSize(),80);
+function setDrainView(v){
+  drainView=v;
+  document.querySelectorAll('#drainViewToggle button').forEach((b,i)=>b.classList.toggle('active',(i===0&&v==='list')||(i===1&&v==='map')));
+  document.getElementById('drainListView').style.display=v==='list'?'block':'none';
+  document.getElementById('drainMapView').style.display=v==='map'?'block':'none';
+  if(v==='map'){
+    if(!drainMap)initDrainMap();
+    else setTimeout(()=>drainMap.invalidateSize(),80);
+    applyDrainMapFilter();
   }
 }
-function renderDrainGrid(){
-  const list=DRAIN_POINTS.filter(p=>!drainActiveFilter||p.pipes.some(pp=>pp.type===drainActiveFilter));
+function initDrainMap(){
+  drainMap=L.map('drainMap',{zoomControl:true}).setView([DRAIN_POINTS[0].lat,DRAIN_POINTS[0].lng],16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,attribution:'&copy; OpenStreetMap contributors'}).addTo(drainMap);
+  DRAIN_POINTS.forEach(p=>{
+    const color=drainColor(p.pipes);
+    const icon=L.divIcon({
+      className:'',
+      html:`<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${color};border:2px solid #0a1628;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,0.4)"><span style="transform:rotate(45deg);font-family:'Kanit',sans-serif;font-weight:700;font-size:9px;color:#0a1628">${p.label}</span></div>`,
+      iconSize:[22,22],iconAnchor:[11,22],popupAnchor:[0,-20]
+    });
+    const marker=L.marker([p.lat,p.lng],{icon}).addTo(drainMap);
+    marker.bindPopup(drainPopupHtml(p));
+    drainMarkers[p.label]=marker;
+  });
+  const bounds=L.latLngBounds(DRAIN_POINTS.map(p=>[p.lat,p.lng]));
+  drainMap.fitBounds(bounds,{padding:[30,30],maxZoom:18});
+}
+function applyDrainMapFilter(){
+  if(!drainMap)return;
+  const q=(document.getElementById('drainSearch').value||'').trim();
+  DRAIN_POINTS.forEach(p=>{
+    const matchesType=!drainActiveFilter||p.pipes.some(pp=>pp.type===drainActiveFilter);
+    const matchesSearch=!q||p.label.includes(q);
+    const show=matchesType&&matchesSearch;
+    const m=drainMarkers[p.label];
+    if(!m)return;
+    if(show){if(!drainMap.hasLayer(m))drainMap.addLayer(m);}
+    else{if(drainMap.hasLayer(m))drainMap.removeLayer(m);}
+  });
+}
+function initDrainTab(){
+  populateDrainTypeSelect();
+  if(!drainInited){
+    setDrainView('list');
+    drainInited=true;
+  }
+  renderDrainList();
+  if(drainView==='map')applyDrainMapFilter();
+}
+function renderDrainList(){
+  const list=getDrainFilteredPoints();
   const pipeCount=list.reduce((s,p)=>s+p.pipes.length,0);
   document.getElementById('drainCount').textContent='ทั้งหมด '+pipeCount+' ท่อ '+list.length+' จุดสำรวจ';
+  applyDrainMapFilter();
+  if(list.length===0){
+    document.getElementById('drainGrid').innerHTML='<div class="drain-empty">ไม่พบจุดที่ตรงเงื่อนไข</div>';
+    return;
+  }
   document.getElementById('drainGrid').innerHTML=list.map(p=>{
     const color=drainColor(p.pipes);
-    const types=[...new Set(p.pipes.map(pp=>pp.type))];
-    const tags=types.map(t=>`<span class="drain-tag" style="background:${PIPE_COLORS[t]||'#9aa5ad'}">${PIPE_SHORT[t]||t}</span>`).join('');
-    return `<div class="drain-card" onclick="focusDrainPoint('${p.label}')">
-      <img class="drain-thumb" src="drainage-photos/${p.label}.jpg" loading="lazy" alt="จุดที่ ${p.label}">
-      <div class="drain-card-body">
-        <div class="drain-card-top"><span class="drain-num" style="background:${color}">#${p.label}</span></div>
-        <div class="drain-tags">${tags}</div>
-        <div class="drain-coord">${p.dms}</div>
+    const src=`drainage-photos/${p.label}.jpg`;
+    return `<div class="drain-list-card">
+      <img class="drain-list-thumb" src="${src}" loading="lazy" onclick="openDrainLightbox('${src}')" alt="จุดที่ ${p.label}">
+      <div class="drain-list-info" onclick="focusDrainPoint('${p.label}')">
+        <div class="drain-list-num"><span class="drain-list-dot" style="background:${color}"></span>จุดที่ ${p.label}</div>
+        <div class="drain-list-desc">${drainPipeSummary(p.pipes)}</div>
+        <div class="drain-list-coord">${p.dms}</div>
       </div>
+      <div class="drain-list-pin" onclick="focusDrainPoint('${p.label}')">🗺</div>
     </div>`;
   }).join('');
 }
 function focusDrainPoint(label){
   const p=DRAIN_POINTS.find(x=>x.label===label);if(!p)return;
-  document.getElementById('drainMap').scrollIntoView({behavior:'smooth',block:'center'});
+  setDrainView('map');
   setTimeout(()=>{
     drainMap.flyTo([p.lat,p.lng],18,{duration:0.6});
     drainMarkers[label].openPopup();
-  },300);
+  },200);
 }
 function openDrainLightbox(src){
   document.getElementById('drainLightboxImg').src=src;
   document.getElementById('drainLightbox').classList.add('open');
 }
+
 
 </script>
 </body>
