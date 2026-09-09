@@ -698,24 +698,53 @@ async function loadFromCloud(){
   const btn=document.getElementById('refreshBtn');const icon=document.getElementById('refreshIcon');
   btn.disabled=true;icon.className='spin';icon.textContent='⟳';
   setSyncStatus('syncing','กำลังโหลด...');
+
+  // แสดงข้อมูล offline ก่อนทันที ไม่รอ network
+  if(machines.length===0){
+    machines=JSON.parse(JSON.stringify(DEFAULT_MACHINES));
+    if(!plans)plans=[];
+    initDefaultFireExts();initSorData();
+    renderAll();
+    document.getElementById('loadingOverlay').classList.add('hidden');
+  }
+
+  // timeout 5 วินาที
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),5000);
+
   try{
-    const res=await fetch(BIN_URL+'/latest',{headers:{'X-Master-Key':API_KEY}});
+    const res=await fetch(BIN_URL+'/latest',{headers:{'X-Master-Key':API_KEY},signal:controller.signal});
+    clearTimeout(timeout);
     if(!res.ok)throw new Error();
     const data=await res.json();let rec=data.record;
-    if(rec&&rec.machines){machines=rec.machines;if(rec.plans)plans=rec.plans;if(rec.fireExts)fireExts=rec.fireExts;if(rec.sorData)sorData=rec.sorData;}
-    else if(Array.isArray(rec)&&rec.length>0)machines=rec;
-    else{machines=JSON.parse(JSON.stringify(DEFAULT_MACHINES));await saveToCloud(false);}
+    if(rec&&rec.machines){
+      machines=rec.machines;
+      if(rec.plans)plans=rec.plans;
+      if(rec.fireExts)fireExts=rec.fireExts;
+      if(rec.sorData)sorData=rec.sorData;
+      if(rec.statusHistory)statusHistory=rec.statusHistory;
+    } else if(Array.isArray(rec)&&rec.length>0){
+      machines=rec;
+    } else {
+      machines=JSON.parse(JSON.stringify(DEFAULT_MACHINES));
+      await saveToCloud(false);
+    }
     if(!plans)plans=[];
     initDefaultFireExts();initSorData();
     setSyncStatus('ok','ซิงค์แล้ว — '+new Date().toLocaleTimeString('th-TH'));
-    renderAll();document.getElementById('loadingOverlay').classList.add('hidden');
+    renderAll();
   }catch(e){
-    setSyncStatus('error','ใช้ข้อมูล offline');
+    clearTimeout(timeout);
+    const msg=e.name==='AbortError'?'หมดเวลา — ใช้ข้อมูล offline':'ใช้ข้อมูล offline';
+    setSyncStatus('error',msg);
     if(machines.length===0)machines=JSON.parse(JSON.stringify(DEFAULT_MACHINES));
     if(!plans)plans=[];
     initDefaultFireExts();initSorData();
-    renderAll();document.getElementById('loadingOverlay').classList.add('hidden');
-  }finally{btn.disabled=false;icon.className='';icon.textContent='⟳';}
+    renderAll();
+  }finally{
+    document.getElementById('loadingOverlay').classList.add('hidden');
+    btn.disabled=false;icon.className='';icon.textContent='⟳';
+  }
 }
 async function saveToCloud(fb=true){
   setSyncStatus('syncing','กำลังบันทึก...');
@@ -918,10 +947,20 @@ function setRadarLayer(layer){
 function showToast(icon,msg){document.getElementById('toastIcon').textContent=icon;document.getElementById('toastMsg').textContent=msg;const t=document.getElementById('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200);}
 function updateClock(){const now=new Date();document.getElementById('currentDate').textContent=now.toLocaleDateString('th-TH',{year:'numeric',month:'short',day:'numeric'});document.getElementById('currentTime').textContent=now.toLocaleTimeString('th-TH');}
 function buildBubbles(){const bg=document.getElementById('oceanBg');for(let i=0;i<14;i++){const b=document.createElement('div');b.className='bubble';const s=Math.random()*25+6;b.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;animation-duration:${Math.random()*18+10}s;animation-delay:${Math.random()*14}s`;bg.appendChild(b);}}
-document.getElementById('modalOverlay').addEventListener('click',function(e){if(e.target===this)closeModal();});
-document.getElementById('planPinOverlay').addEventListener('click',function(e){if(e.target===this)closePlanModal();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closePlanModal();}});
-updateClock();setInterval(updateClock,1000);buildBubbles();loadFromCloud();setInterval(loadFromCloud,AUTO_REFRESH_MS);
+document.addEventListener('DOMContentLoaded',function(){
+  updateClock();setInterval(updateClock,1000);
+  buildBubbles();
+  machines=JSON.parse(JSON.stringify(DEFAULT_MACHINES));
+  if(!plans)plans=[];
+  initDefaultFireExts();initSorData();
+  renderAll();
+  document.getElementById('loadingOverlay').classList.add('hidden');
+  loadFromCloud();
+  setInterval(loadFromCloud,AUTO_REFRESH_MS);
+  document.getElementById('modalOverlay').addEventListener('click',function(e){if(e.target===this)closeModal();});
+  document.getElementById('planPinOverlay').addEventListener('click',function(e){if(e.target===this)closePlanModal();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closePlanModal();}});
+});
 
 /* ===== WATER QUALITY MODULE ===== */
 const WQ_DATA = {
